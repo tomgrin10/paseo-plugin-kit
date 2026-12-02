@@ -92,6 +92,29 @@ client contribution, then stop it on unload. `apply` validates the document with
 Healthy feeds make no polling RPCs. Older clients and unavailable feeds read immediately and once a minute;
 subscription retries back off, and polling stops after a recovered feed stays open for 30 seconds.
 
+### `daemon-endpoint`
+
+A plugin's own connection to the daemon, for every way Paseo can listen: host:port, a bare port, IPv6, a comma list
+(the first entry is the main listener), a socket path (`/…`, `~/…`, `unix://…`) and a Windows pipe, with Paseo's own
+`parseListenString` rules. Plain JavaScript with its types in `index.d.mts`, so a standalone bridge script can inline it
+too. Vendor it with `paseo-kit vendor daemon-endpoint <dir>`.
+
+```ts
+import { resolveEndpoint, findWebSocket, webSocketFactory, describeConnectFailure, failureLog, daemonHttpGet } from "./daemon-endpoint/index.mjs";
+const endpoint = resolveEndpoint(config.daemon?.listen, process.env, homedir()); // PASEO_DAEMON_URL wins
+const ws = findWebSocket(); // the `ws` package beside Paseo's client, or null
+const client = new DaemonClient({ url: endpoint.url, ...(ws ? { webSocketFactory: webSocketFactory(ws, endpoint) } : {}), /* … */ });
+const failures = failureLog(line => console.error(`[my-plugin] ${line}`));
+try { await client.connect(); failures.opened(); } catch (error) { failures.failed(describeConnectFailure(endpoint, error)); }
+const status = await daemonHttpGet(endpoint, "/api/status", 2000); // the same endpoint, socket included
+```
+
+Why each part: Node's built-in WebSocket (DaemonClient's default) refuses `ws+unix://` and reports an empty error, so
+`webSocketFactory` opens the `ws` package Paseo's client ships with. Inside a plugin process the plugin's own
+`require.resolve` doesn't find the host's client, so `findWebSocket` resolves it from Paseo's plugin runner
+(`process.argv[1]`); pass more bases when the code runs elsewhere. `failureLog` keeps a reconnect loop to one line per
+cause. Follow-up and Send to Paseo use it.
+
 ## Releasing the kit
 
 1. Bump `version` in package.json and merge to main.

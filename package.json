@@ -1,7 +1,7 @@
 {
   "name": "paseo-plugin-kit",
-  "version": "0.4.0-beta.0",
-  "description": "Tooling shared by Tom's Paseo plugins: release notes, the npm dist-tag guard, a reusable publish workflow, and runtime modules plugins vendor (report an issue).",
+  "version": "0.4.0-beta.1",
+  "description": "Tooling shared by Tom's Paseo plugins: release notes, the npm dist-tag guard, a reusable publish workflow, and runtime modules plugins vendor (report an issue, settings feeds, the daemon endpoint).",
   "license": "MIT",
   "type": "module",
   "private": true,
@@ -14,7 +14,8 @@
     "vendor/",
     "report-issue/",
     "settings-feed-client/",
-    "settings-feed-server/"
+    "settings-feed-server/",
+    "daemon-endpoint/"
   ],
   "engines": {
     "node": ">=22"
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "ws": "^8.20.0",
     "zod": "^4.4.3"
   }
 }

@@ -43,3 +43,17 @@ test("vendor refuses an unknown module or missing arguments", () => {
   assert.equal(kit("report-issue").status, 2);
   assert.match(kit("nope", "/tmp/x").stderr, /unknown module "nope"/);
 });
+
+test("vendor copies a plain JavaScript module with its types, each headed, and --check covers both", () => {
+  const dest = mkdtempSync(join(tmpdir(), "kit-vendor-"));
+  try {
+    execFileSync("node", [bin, "vendor", "daemon-endpoint", dest]);
+    assert.deepEqual(readdirSync(dest).sort(), ["index.d.mts", "index.mjs"]);
+    for (const f of ["index.mjs", "index.d.mts"]) assert.ok(readFileSync(join(dest, f), "utf8").startsWith(`// Vendored from paseo-plugin-kit v${version} (daemon-endpoint/${f}).`));
+    assert.equal(kit("--check", "daemon-endpoint", dest).status, 0);
+    writeFileSync(join(dest, "index.d.mts"), readFileSync(join(dest, "index.d.mts"), "utf8") + "export {};\n");
+    const bad = kit("--check", "daemon-endpoint", dest);
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /index\.d\.mts differs/);
+  } finally { rmSync(dest, { recursive: true, force: true }); }
+});
