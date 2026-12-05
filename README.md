@@ -115,6 +115,31 @@ Why each part: Node's built-in WebSocket (DaemonClient's default) refuses `ws+un
 (`process.argv[1]`); pass more bases when the code runs elsewhere. `failureLog` keeps a reconnect loop to one line per
 cause. Follow-up and Send to Paseo use it.
 
+### `call-plugin`: talking to another plugin
+
+One plugin's server can call another's RPC through the daemon client (`invokePluginRpc`). The other plugin may be
+missing, older than the method, slow, or the socket may drop mid-call, so a call comes back as one of three outcomes.
+Vendor it with `paseo-kit vendor call-plugin server/call-plugin`.
+
+```ts
+import { pluginCaller, PluginUnreachableError } from "./call-plugin/index.ts";
+const callPlugin = pluginCaller(
+  (plugin, method, input) => client ? client.invokePluginRpc(plugin, method, input) : Promise.reject(new PluginUnreachableError("not connected")),
+  { isConnected: () => client?.getConnectionState?.().status === "connected" },
+);
+const result = await callPlugin("other-plugin", "other.method", { key: "a" }, { timeoutMs: 2000 });
+if (result.status === "ok") useReply(parse(result.value));       // another plugin's shape: validate it
+else if (result.status === "absent") behaveAsToday();            // reason: "not-installed" | "no-method" (too old)
+else keepOwnSurface();                                           // unknown: "timeout" | "unreachable" | "error"
+```
+
+- **"Couldn't ask" is never "has nothing".** `unknown` means the question didn't get an answer. Keep your own behavior
+  and never show "none" for it.
+- **Every plugin works without the other.** `absent` and `unknown` both fall back to what the plugin does alone.
+- `absent` is remembered for 30 s (per plugin, or per method when it's too old), so a frequent caller doesn't keep
+  probing; `unknown` is never remembered. The kit holds no connection: pass the client you already keep.
+- Publish RPCs with shapes and never name a caller.
+
 ## Releasing the kit
 
 1. Bump `version` in package.json and merge to main.

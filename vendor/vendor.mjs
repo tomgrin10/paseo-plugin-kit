@@ -8,7 +8,7 @@ import { join, relative } from "node:path";
 
 const KIT = new URL("..", import.meta.url).pathname;
 /** Modules a plugin can vendor: the kit folder each one is copied from. */
-export const MODULES = { "report-issue": "report-issue", "settings-feed-client": "settings-feed-client", "settings-feed-server": "settings-feed-server", "daemon-endpoint": "daemon-endpoint" };
+export const MODULES = { "report-issue": "report-issue", "settings-feed-client": "settings-feed-client", "settings-feed-server": "settings-feed-server", "daemon-endpoint": "daemon-endpoint", "call-plugin": "call-plugin" };
 /** Source files a module is made of: TypeScript, or plain JavaScript with its types beside it. */
 const SOURCE = /\.(ts|mjs|mts)$/;
 
