@@ -17,7 +17,9 @@ test("a missing plugin is absent (not installed); an older one is absent (no met
 });
 
 test("a slow plugin is unknown after the budget, never absent", async () => {
-  const call = pluginCaller(() => new Promise(() => {}));
+  // A real caller's socket keeps the process alive while it waits; this ref'd timer stands in for it (the budget timer
+  // is unref'd, so with nothing else pending Node 22's runner would end the file before the budget runs out).
+  const call = pluginCaller(() => new Promise(resolve => setTimeout(resolve, 300)));
   const result = await call("other", "other.read", {}, { timeoutMs: 20 });
   assert.equal(result.status, "unknown");
   assert.equal(result.status === "unknown" && result.reason, "timeout");
