@@ -1,0 +1,1 @@
+- `call-plugin` now includes a reporter that hands a plugin's must-act items to Follow-up's Needs you: sent only when they change, resent while open, taken only on an ok answer.
