@@ -15,7 +15,8 @@
     "report-issue/",
     "settings-feed-client/",
     "settings-feed-server/",
-    "daemon-endpoint/"
+    "daemon-endpoint/",
+    "call-plugin/"
   ],
   "engines": {
     "node": ">=22"
