@@ -140,6 +140,19 @@ else keepOwnSurface();                                           // unknown: "ti
   probing; `unknown` is never remembered. The kit holds no connection: pass the client you already keep.
 - Publish RPCs with shapes and never name a caller.
 
+**Handing items to Follow-up's Needs you** (`call-plugin/attention.ts`, vendored with the module). For the few things a
+person must act on, a plugin keeps an `AttentionReporter` and gives it its current set; it sends
+`follow.attention-set` only when the set changes and resends at half the TTL while an item is open (no polling).
+
+```ts
+import { AttentionReporter } from "./call-plugin/attention.ts";
+const attention = new AttentionReporter({ source: "my-plugin", call: callPlugin, ttlMs: 120_000, onTaken: redraw });
+void attention.update([{ key: "disk", title: "Disk at 97%", severity: "critical" }]); // [] clears
+if (!attention.taken().has("disk")) showOwnWarning();  // only an ok answer takes an item
+attention.hold();   // stopped knowing (e.g. stopped sampling): no resends, the rows expire on their own
+attention.stop();   // on unload
+```
+
 ## Releasing the kit
 
 1. Bump `version` in package.json and merge to main.

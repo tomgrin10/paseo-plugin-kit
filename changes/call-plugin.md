@@ -1,1 +1,1 @@
-- Plugins can vendor `call-plugin`: one helper to call another plugin's RPC that answers ok, absent (not installed or too old) or unknown (timeout, no connection, error), so "couldn't ask" never reads as "has nothing".
+- Plugins can vendor `call-plugin`: one helper to call another plugin's RPC that answers ok, absent (not installed or too old) or unknown, plus a reporter that hands must-act items to Follow-up's Needs you.
