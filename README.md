@@ -155,7 +155,7 @@ attention.stop();   // on unload
 
 ## Releasing the kit
 
-1. Bump `version` in package.json and merge to main.
+1. Bump `version` in package.json, fold `changes/` into `release-notes/<version>.md` (New / Improved / Fixed), and merge to main.
 2. Tag `vX.Y.Z` on main and push the tag.
 
 The kit isn't published to npm; plugins install it from the git tag.

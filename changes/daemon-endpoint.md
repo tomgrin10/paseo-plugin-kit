@@ -1,1 +1,0 @@
-Plugins can vendor `daemon-endpoint`: one connection to the Paseo daemon however it listens (host:port, IPv6, a listener list, a UNIX socket or a pipe), with a failed connection logged once with its real cause. `paseo-kit vendor` now also copies plain JavaScript modules and their type files.
