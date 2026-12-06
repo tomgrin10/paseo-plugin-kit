@@ -1,1 +1,0 @@
-- Report an issue's template says the kind in the issue's first line, has a Workaround section for bugs, asks findings for a suggested fix, drops diagnostics rows that say only unknown, and titles in plain text.
