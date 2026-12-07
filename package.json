@@ -1,6 +1,6 @@
 {
   "name": "paseo-plugin-kit",
-  "version": "0.4.0",
+  "version": "0.5.0-beta.0",
   "description": "Tooling shared by Tom's Paseo plugins: release notes, the npm dist-tag guard, a reusable publish workflow, and runtime modules plugins vendor (report an issue, settings feeds, the daemon endpoint).",
   "license": "MIT",
   "type": "module",
@@ -16,7 +16,8 @@
     "settings-feed-client/",
     "settings-feed-server/",
     "daemon-endpoint/",
-    "call-plugin/"
+    "call-plugin/",
+    "popover-canvas/"
   ],
   "engines": {
     "node": ">=22"
