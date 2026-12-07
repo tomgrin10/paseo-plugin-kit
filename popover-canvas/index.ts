@@ -27,9 +27,14 @@ export function hostPopoversAreRawCanvas(client: unknown): boolean {
 type Style = Record<string, unknown>;
 type Node = unknown;
 type CreateElement = (type: unknown, props: Record<string, unknown> | null, ...children: Node[]) => Node;
+/**
+ * Accepts React's overloaded `createElement` as is: a target taking `never` arguments takes any function, so strict
+ * `tsc` with React's types needs no cast at the call site.
+ */
+type AnyCreateElement = (...args: never[]) => unknown;
 
 export interface PopoverCanvasDeps {
-  createElement: CreateElement;
+  createElement: AnyCreateElement;
   Fragment: unknown;
   View: unknown;
   /** `ScrollView` from `@getpaseo/plugin/client/ui`, so a compact sheet's drag and the scroller cooperate. */
@@ -51,7 +56,8 @@ export interface PopoverCanvasProps {
  * `raw` is `hostPopoversAreRawCanvas(client)`, read once where the plugin registers its popover.
  */
 export function popoverCanvas(deps: PopoverCanvasDeps, raw: boolean) {
-  const { createElement: h, Fragment, View, ScrollView } = deps;
+  const { Fragment, View, ScrollView } = deps;
+  const h = deps.createElement as unknown as CreateElement;
   return function PopoverCanvas({ children, header, footer, contentStyle, testID }: PopoverCanvasProps): Node {
     if (!raw) return h(Fragment, null, header ?? null, children ?? null, footer ?? null);
     const { padding, gap } = HOST_POPOVER_CONTENT;
