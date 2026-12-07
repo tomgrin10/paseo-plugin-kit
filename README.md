@@ -153,6 +153,26 @@ attention.hold();   // stopped knowing (e.g. stopped sampling): no resends, the 
 attention.stop();   // on unload
 ```
 
+### `popover-canvas`: popovers on Paseo 0.20
+
+Paseo 0.20 hands plugin popovers a raw bounded canvas: no host ScrollView, no outer padding, a wide popover capped at
+440px, a compact sheet at 80% of the screen. Older Paseo still pads (12px) and scrolls the body. `popoverCanvas` gives
+the body what the old host gave it on 0.20+ and passes it through on older hosts, so nothing doubles. Vendor it with
+`paseo-kit vendor popover-canvas client/popover-canvas`.
+
+```tsx
+import { createElement, Fragment } from "react";
+import { View } from "react-native";
+import { ScrollView } from "@getpaseo/plugin/client/ui";
+import { hostPopoversAreRawCanvas, popoverCanvas } from "./popover-canvas/index.ts";
+
+const Canvas = popoverCanvas({ createElement, Fragment, View, ScrollView }, hostPopoversAreRawCanvas(client));
+const Content = () => <Canvas footer={<Button />}>{rows}</Canvas>;  // footer pinned on 0.20, scrolls along before
+```
+
+The signal is the client capabilities that shipped with the raw canvas (`addComposerPillItem`, `addAction`): the
+plugin SDK exposes no app version.
+
 ## Releasing the kit
 
 1. Bump `version` in package.json, fold `changes/` into `release-notes/<version>.md` (New / Improved / Fixed), and merge to main.

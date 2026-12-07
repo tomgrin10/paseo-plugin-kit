@@ -1,0 +1,1 @@
+- Plugins can vendor `popover-canvas`: padding and one scroller for popover bodies on Paseo 0.20's raw popover canvas, and nothing on older Paseo, so popovers look the same on both.

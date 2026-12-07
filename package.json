@@ -16,7 +16,8 @@
     "settings-feed-client/",
     "settings-feed-server/",
     "daemon-endpoint/",
-    "call-plugin/"
+    "call-plugin/",
+    "popover-canvas/"
   ],
   "engines": {
     "node": ">=22"
