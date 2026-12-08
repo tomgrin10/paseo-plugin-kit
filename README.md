@@ -74,9 +74,33 @@ const reporter = new Reporter({ name: "My Plugin", repo: "example/app", toolName
 await reporter.run(callerAgentId, toolInput); // the caller comes from the host, never from the arguments
 ```
 
-Each plugin keeps its own adapter (repo, diagnostics, redaction context), its agent tool registration and its UI (the
-Report a bug sheet), since those depend on the plugin's own client kit and RPCs. Smart Session vendors it; Follow-up,
-where it started, still has its own copy and migrates to the vendored one later.
+Optional: `subject: { param: "workspace_id", read: id => … }` lets a report be about one of the plugin's things. The
+agent passes the id, gets `local` (the plugin's view, never filed) to diagnose with, and the issue gets only `section`
+(structural rows: states, counts, codes). The same report files once: a confirm whose answer was lost finds the issue
+it filed (the REST list of the reporter's own recent issues, and a hidden marker in the body) instead of saying
+nothing was filed.
+
+**Report sessions** (`session.ts`): the sheet's Send opens a workspace of its own for each report, in the project the
+sheet was opened from, with one agent that asks the developer through the plugin's question tool and files only after
+their yes. The workspace is archived once its agent's turn ends after the report is filed, cancelled or failed; the
+outcome is kept in `<dataDir>/reports.json` for the sheet's toast.
+
+```ts
+import { ReportSessions, reportPrompt } from "./report-issue/session.ts";
+const names = { name: "My Plugin", toolName: "my_report_issue", askTool: "my_ask_question", subject: { param: "workspace_id", noun: "workspace" } };
+const sessions = new ReportSessions({ name: names.name, dataDir, askTool: names.askTool,
+  prompt: (kind, text, error, subjectId) => reportPrompt(names, kind, text, error, subjectId, { session: true }),
+  project: async workspaceId => /* { projectId, path } of its project, or null */, multiplicity, provider, track, paseo });
+const reporter = new Reporter({ /* … */, session: { of: c => sessions.sessionOf(c), end: (c, o) => sessions.end(c, o) } });
+// sessions.start(input) on Send; turnEnded(agentId) on each turn end; questionsChanged(...) when questions change; sweep() at start.
+```
+
+`sheet.ts` has the sheet's words (`reportWorkspaceTitle`, `reportSubject`, `placeLine`, `ABOUT_LINE`) and imports
+nothing at runtime, so the client can take it too.
+
+Each plugin keeps its own adapter (repo, diagnostics, redaction context, subject), its agent tool registration and its
+UI (the Report an issue sheet), since those depend on the plugin's own client kit and RPCs. Follow-up, where it
+started, and Smart Session vendor it.
 
 ### Settings feeds
 
