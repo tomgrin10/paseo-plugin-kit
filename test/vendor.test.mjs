@@ -13,7 +13,7 @@ test("vendor copies the module with a header naming the kit version, and --check
   const dest = join(mkdtempSync(join(tmpdir(), "kit-vendor-")), "server", "report-issue");
   try {
     execFileSync("node", [bin, "vendor", "report-issue", dest]);
-    assert.deepEqual(readdirSync(dest).sort(), ["diagnostics.ts", "github.ts", "index.ts", "redact.ts", "render.ts"]);
+    assert.deepEqual(readdirSync(dest).sort(), ["diagnostics.ts", "github.ts", "index.ts", "redact.ts", "render.ts", "session.ts"]);
     const index = readFileSync(join(dest, "index.ts"), "utf8");
     assert.ok(index.startsWith(`// Vendored from paseo-plugin-kit v${version} (report-issue/index.ts). Do not edit;`), index.slice(0, 120));
     assert.equal(index.split("\n").slice(1).join("\n"), readFileSync(new URL("../report-issue/index.ts", import.meta.url), "utf8"));
