@@ -87,16 +87,19 @@ outcome is kept in `<dataDir>/reports.json` for the sheet's toast.
 
 ```ts
 import { ReportSessions, reportPrompt } from "./report-issue/session.ts";
+import { reportWorkspaceTitle } from "../shared/report-issue-sheet/index.ts";
 const names = { name: "My Plugin", toolName: "my_report_issue", askTool: "my_ask_question", subject: { param: "workspace_id", noun: "workspace" } };
-const sessions = new ReportSessions({ name: names.name, dataDir, askTool: names.askTool,
+const sessions = new ReportSessions({ name: names.name, dataDir, askTool: names.askTool, title: reportWorkspaceTitle,
   prompt: (kind, text, error, subjectId) => reportPrompt(names, kind, text, error, subjectId, { session: true }),
   project: async workspaceId => /* { projectId, path } of its project, or null */, multiplicity, provider, track, paseo });
 const reporter = new Reporter({ /* … */, session: { of: c => sessions.sessionOf(c), end: (c, o) => sessions.end(c, o) } });
 // sessions.start(input) on Send; turnEnded(agentId) on each turn end; questionsChanged(...) when questions change; sweep() at start.
 ```
 
-`sheet.ts` has the sheet's words (`reportWorkspaceTitle`, `reportSubject`, `placeLine`, `ABOUT_LINE`) and imports
-nothing at runtime, so the client can take it too.
+**`report-issue-sheet`**: the sheet's words (`reportWorkspaceTitle`, `reportSubject`, `placeLine`, `ABOUT_LINE`), a
+module of its own with no imports, so it lives beside the plugin's client code and the client never imports server
+code. Vendor it with `paseo-kit vendor report-issue-sheet shared/report-issue-sheet`, and pass its
+`reportWorkspaceTitle` to `ReportSessions` as `title`.
 
 Each plugin keeps its own adapter (repo, diagnostics, redaction context, subject), its agent tool registration and its
 UI (the Report an issue sheet), since those depend on the plugin's own client kit and RPCs. Follow-up, where it

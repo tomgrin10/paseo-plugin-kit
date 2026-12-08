@@ -1,10 +1,11 @@
-import type { ReportKind } from "./render.ts";
-
 /**
  * The Report an issue sheet's words, for the plugin's client and server alike: what the report is about, the line saying
- * where it goes, and the title its workspace gets. Pure: no `node:` imports, so a client bundle can take this file
- * alone. Every report opens a workspace of its own (session.ts); there is no Send to.
+ * where it goes, and the title its workspace gets. Its own module, apart from `report-issue`, so a plugin vendors it
+ * where its client code lives (shared/) and the client never imports server code. No imports at all. Every report
+ * opens a workspace of its own (`report-issue/session.ts`, which takes `reportWorkspaceTitle` as its `title`).
  */
+/** What a report is: the same kinds as `report-issue`'s `REPORT_KINDS`. */
+export type ReportKind = "bug" | "feature" | "feedback";
 /** The word a kind goes by in the sheet (its segmented control) and in a new workspace's title. */
 export const KIND_WORD: Record<ReportKind, string> = { bug: "Bug", feature: "Idea", feedback: "Feedback" };
 export const WORKSPACE_TITLE_MAX = 60;

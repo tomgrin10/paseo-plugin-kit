@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ReportSessions, agentTitleFor, reportPrompt, reportsFileSchema, type ReportQuestion, type ReportSessionOptions, type ReportStore } from "../report-issue/session.ts";
-import { ABOUT_LINE, placeLine, reportSubject, reportWorkspaceTitle } from "../report-issue/sheet.ts";
+import { ABOUT_LINE, placeLine, reportSubject, reportWorkspaceTitle } from "../report-issue-sheet/index.ts";
 
 /**
  * Report sessions (report-issue/session.ts): Send always opens a workspace of its own for the report, in the project of
@@ -21,7 +21,7 @@ async function world(over: Partial<ReportSessionOptions> = {}) {
   const archived: string[] = [];
   let n = 0;
   const options: ReportSessionOptions = {
-    name: NAMES.name, dataDir: dir, askTool: NAMES.askTool,
+    name: NAMES.name, dataDir: dir, askTool: NAMES.askTool, title: reportWorkspaceTitle,
     prompt: (kind, text, error, subjectId) => reportPrompt(NAMES, kind, text, error, subjectId, { session: true }),
     project: async id => (id && PROJECTS[id]) || null,
     multiplicity: async () => true, provider: async () => ({ provider: "claude" }),
@@ -179,6 +179,11 @@ test("a dismissed report question counts as Don't file it: cancelled once and ar
   } finally { await close(); }
 });
 
+test("report-issue-sheet imports nothing, so a plugin can vendor it beside its client code", async () => {
+  const src = await readFile(new URL("../report-issue-sheet/index.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /^\s*import\s/m);
+});
+
 test("a plugin can keep the records in its own store", async () => {
   let file = { reports: [] } as ReturnType<typeof reportsFileSchema.parse>;
   const store: ReportStore = { read: async () => file, mutate: async fn => { const draft = structuredClone(file); const out = fn(draft); file = reportsFileSchema.parse(draft); return out; } };
@@ -196,7 +201,7 @@ test("a plugin's own question shape is read through `question`", async () => {
   const dir = await mkdtemp(join(tmpdir(), "report-ws-"));
   const archived: string[] = [];
   const w = new ReportSessions<Mine>({
-    name: "Example", dataDir: dir, askTool: "example_ask_question", prompt: () => "go",
+    name: "Example", dataDir: dir, askTool: "example_ask_question", title: reportWorkspaceTitle, prompt: () => "go",
     project: async () => ({ projectId: "p1", path: "/home/user/app" }), multiplicity: async () => true, provider: async () => ({}), track: async () => undefined,
     paseo: async () => ({ workspaces: { create: async () => ({ id: "ws-r", agents: { create: async () => ({ id: "agent-r" }) } }), archive: async (id: string) => { archived.push(id); return {}; } } }),
     question: q => ({ askedBy: q.by, open: q.state === "open", dismissed: q.state === "dismissed", closedAt: q.at ?? null }),

@@ -13,6 +13,7 @@
     "release/",
     "vendor/",
     "report-issue/",
+    "report-issue-sheet/",
     "settings-feed-client/",
     "settings-feed-server/",
     "daemon-endpoint/",
