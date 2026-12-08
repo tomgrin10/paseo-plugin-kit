@@ -189,3 +189,24 @@ test("a plugin can keep the records in its own store", async () => {
     await assert.rejects(readFile(join(dir, "reports.json"), "utf8"), /ENOENT/, "nothing in the default file");
   } finally { await close(); }
 });
+
+test("a plugin's own question shape is read through `question`", async () => {
+  type Mine = { by: string | null; state: "open" | "answered" | "dismissed"; at?: string };
+  const t = Date.parse("2026-12-05T10:00:00Z");
+  const dir = await mkdtemp(join(tmpdir(), "report-ws-"));
+  const archived: string[] = [];
+  const w = new ReportSessions<Mine>({
+    name: "Example", dataDir: dir, askTool: "example_ask_question", prompt: () => "go",
+    project: async () => ({ projectId: "p1", path: "/home/user/app" }), multiplicity: async () => true, provider: async () => ({}), track: async () => undefined,
+    paseo: async () => ({ workspaces: { create: async () => ({ id: "ws-r", agents: { create: async () => ({ id: "agent-r" }) } }), archive: async (id: string) => { archived.push(id); return {}; } } }),
+    question: q => ({ askedBy: q.by, open: q.state === "open", dismissed: q.state === "dismissed", closedAt: q.at ?? null }),
+    now: () => t,
+  });
+  try {
+    await w.start({ kind: "bug", text: "x", fromWorkspaceId: "ws-1" });
+    await w.questionsChanged([{ id: "ws-r", questions: [{ by: null, state: "dismissed", at: new Date(t - 60_000).toISOString() }] }]);
+    assert.deepEqual(archived, [], "someone else's question");
+    await w.questionsChanged([{ id: "ws-r", questions: [{ by: "agent-r", state: "dismissed", at: new Date(t - 60_000).toISOString() }] }]);
+    assert.deepEqual(archived, ["ws-r"]);
+  } finally { await w.flush(); await rm(dir, { recursive: true, force: true }); }
+});

@@ -34,7 +34,7 @@ export type ReportPaseo = { workspaces: {
 } };
 
 /** A question in a report workspace, as the plugin keeps it: who asked, whether it's open, and how it closed. */
-export type ReportQuestion = { askedBy: string; open: boolean; dismissed: boolean; closedAt: string | null };
+export type ReportQuestion = { askedBy: string | null; open: boolean; dismissed: boolean; closedAt: string | null };
 
 const STATES = ["open", "filed", "link", "cancelled", "failed"] as const;
 export const reportRecordSchema = z.object({
@@ -57,7 +57,7 @@ export const DISMISS_GRACE_MS = 10_000;
 /** An outcome toasts while unseen for up to a week. */
 const SHOW_MS = 7 * 86_400_000;
 
-export type ReportSessionOptions = {
+export type ReportSessionOptions<Q = ReportQuestion> = {
   /** The plugin's name, as people see it: "Follow-up". Names the report agent and starts its log lines. */
   name: string;
   /** The plugin's data directory: the records go to `<dataDir>/reports.json` unless `store` is given. */
@@ -78,6 +78,8 @@ export type ReportSessionOptions = {
   paseo: () => Promise<ReportPaseo | null>;
   /** The plugin's own store for the records (it must validate with `reportsFileSchema`). */
   store?: ReportStore;
+  /** Reads one of the plugin's questions (what `questionsChanged` gets) in these terms; default: it already is one. */
+  question?: (q: Q) => ReportQuestion;
   now?: () => number;
 };
 
@@ -137,15 +139,15 @@ export function reportsFileStore(path: string): ReportStore {
   };
 }
 
-export class ReportSessions {
+export class ReportSessions<Q = ReportQuestion> {
   /** The records (public for tests' cleanup). */
   readonly store: ReportStore;
-  private o: ReportSessionOptions;
+  private o: ReportSessionOptions<Q>;
   private now: () => number;
   /** Set by the worker: look at the questions again after `ms` (a dismissal still inside Undo's window). */
   later: ((ms: number) => void) | null = null;
 
-  constructor(o: ReportSessionOptions) {
+  constructor(o: ReportSessionOptions<Q>) {
     this.o = o;
     this.store = o.store ?? reportsFileStore(join(o.dataDir, "reports.json"));
     this.now = o.now ?? Date.now;
@@ -209,10 +211,11 @@ export class ReportSessions {
    * questions open again, is "Don't file it": cancelled and archived now; the agent is waiting on that question, so
    * it needs no turn to hear it. Inside Undo's window it looks again once the window has passed (`later`).
    */
-  async questionsChanged(workspaces: readonly { id: string; questions?: readonly ReportQuestion[] }[]): Promise<void> {
+  async questionsChanged(workspaces: readonly { id: string; questions?: readonly Q[] }[]): Promise<void> {
+    const read = this.o.question ?? ((q: Q) => q as unknown as ReportQuestion);
     const open = (await this.store.read()).reports.filter(r => r.state === "open");
     for (const r of open) {
-      const mine = workspaces.find(w => w.id === r.workspaceId)?.questions?.filter(q => q.askedBy === r.agentId) ?? [];
+      const mine = workspaces.find(w => w.id === r.workspaceId)?.questions?.map(read).filter(q => q.askedBy === r.agentId) ?? [];
       if (!mine.length || mine.some(q => q.open)) continue;
       // Only the latest closed question speaks: a dismissed one the developer answered after doesn't cancel.
       const latest = mine.filter(q => q.closedAt).sort((a, b) => Date.parse(a.closedAt!) - Date.parse(b.closedAt!)).at(-1);
