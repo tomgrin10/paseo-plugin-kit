@@ -215,3 +215,20 @@ test("a plugin's own question shape is read through `question`", async () => {
     assert.deepEqual(archived, ["ws-r"]);
   } finally { await w.flush(); await rm(dir, { recursive: true, force: true }); }
 });
+
+test("report-goes-local-when-set: a delivered report is kept with where it went, and a local prompt asks for no yes", async () => {
+  const { w, archived, close } = await world();
+  try {
+    const one = await w.start({ kind: "bug", text: "one", fromWorkspaceId: "ws-1" });
+    await w.end(one.agentId, { state: "delivered", where: "the workspace \"plugin dev\"", title: "One" });
+    await w.turnEnded(one.agentId);
+    assert.deepEqual(archived, [one.workspaceId]);
+    assert.deepEqual((await w.outcomes()).map(o => [o.state, o.where, o.issueTitle, o.url]), [["delivered", "the workspace \"plugin dev\"", "One", null]]);
+  } finally { await close(); }
+  const p = reportPrompt(NAMES, "bug", "Send fails", null, null, { session: true, local: true });
+  assert.match(p, /not GitHub/);
+  assert.doesNotMatch(p, /only after my yes|exact issue/);
+  assert.match(reportPrompt(NAMES, "bug", "x", null, null, { local: true }), /not GitHub/);
+  const old = reportsFileSchema.parse({ reports: [{ id: "r", kind: "bug", title: "t", workspaceId: "w", agentId: "a", subjectId: null, state: "filed", startedAt: "2026-12-01T00:00:00Z" }] });
+  assert.equal(old.reports[0].where, null, "records written before this read as before");
+});

@@ -1,0 +1,1 @@
+- `report-issue` can deliver reports on this machine instead of GitHub: a plugin sets `local` (where, and how to deliver), the agent skips redaction and confirm, and `destination: "github"` still files publicly.
