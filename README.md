@@ -80,6 +80,14 @@ agent passes the id, gets `local` (the plugin's view, never filed) to diagnose w
 it filed (the REST list of the reporter's own recent issues, and a hidden marker in the body) instead of saying
 nothing was filed.
 
+Optional: `local: { target, deliver }` sends reports somewhere on this machine instead of GitHub (a developer's own
+workspace, say). `target()` names the destination and is read on every call (null: GitHub as usual). With one set,
+the agent still interviews and inspects, but there is no redaction, dry run, confirm or screenshot consent: the fields
+call hands `deliver` the full record (fields, unredacted diagnostics, the subject's `local` part, screenshot paths and
+a `fingerprint` that is the same for the same kind and title, so a repeat can add an occurrence). The plugin delivers
+and says where. `destination: "github"` on the call still files on GitHub. In a report session the outcome is
+`delivered`; pass `{ local: true }` to `reportPrompt` so the agent isn't told to wait for a yes.
+
 **Report sessions** (`session.ts`): the sheet's Send opens a workspace of its own for each report, in the project the
 sheet was opened from, with one agent that asks the developer through the plugin's question tool and files only after
 their yes. The workspace is archived once its agent's turn ends after the report is filed, cancelled or failed; the
