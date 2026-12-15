@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { applySection, renderSection, loadPlugins, START, END } from "../other-plugins/other-plugins.mjs";
 
-test("plugins.json: alphabetical, unique, complete rows", () => {
+test("plugins.mjs: alphabetical, unique, complete rows", () => {
   const plugins = loadPlugins();
   const names = plugins.map(p => p.name);
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
@@ -45,6 +45,14 @@ test("applySection replaces an old hand-written section, keeps what follows, and
   assert.ok(first.endsWith("\n\n## License\n\nMIT\n"));
 });
 
+test("applySection moves a section that sits after License to right before it", () => {
+  const readme = "# X\n\n## License\n\nMIT\n\n## Other plugins\n\n- old\n";
+  assert.equal(applySection(readme, "S"), "# X\n\nS\n\n## License\n\nMIT\n");
+  const marked = applySection(readme, renderSection("paseo-defer"));
+  assert.ok(marked.indexOf(END) < marked.indexOf("## License"));
+  assert.equal(applySection(marked, renderSection("paseo-defer")), marked);
+});
+
 test("applySection adds the section before License, or at the end", () => {
   assert.equal(applySection("# X\n\n## License\n\nMIT\n", "S"), "# X\n\nS\n\n## License\n\nMIT\n");
   assert.equal(applySection("# X\n", "S"), "# X\n\nS\n");
@@ -59,5 +67,25 @@ test("paseo-kit other-plugins writes, then --check passes; a stale README fails 
   assert.equal(run("--check").status, 1);
   assert.equal(run().status, 0);
   assert.doesNotMatch(readFileSync(join(dir, "README.md"), "utf8"), /\[Vitals\]/);
+  assert.equal(run("--check").status, 0);
+});
+
+test("a plugin's vendored copy runs on its own, and --readme points at a README outside the package", () => {
+  const root = mkdtempSync(join(tmpdir(), "kit-vendored-"));
+  const bin = new URL("../bin/paseo-kit.mjs", import.meta.url).pathname;
+  const pkg = join(root, "plugin");
+  const copy = join(pkg, "scripts", "other-plugins");
+  assert.equal(spawnSync(process.execPath, [bin, "vendor", "other-plugins", copy], { encoding: "utf8" }).status, 0);
+  assert.match(readFileSync(join(copy, "other-plugins.mjs"), "utf8"), /^\/\/ Vendored from paseo-plugin-kit v/);
+  assert.equal(spawnSync(process.execPath, [bin, "vendor", "--check", "other-plugins", copy], { encoding: "utf8" }).status, 0);
+  writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "send-to-paseo" }));
+  writeFileSync(join(root, "README.md"), "# Send to Paseo\n\n## License\n\nMIT\n");
+  const run = (...a) => spawnSync(process.execPath, [join(copy, "other-plugins.mjs"), ...a, "--readme", "../README.md"], { cwd: pkg, encoding: "utf8" });
+  assert.equal(run("--check").status, 1);
+  assert.equal(run().status, 0, run().stderr);
+  const readme = readFileSync(join(root, "README.md"), "utf8");
+  assert.doesNotMatch(readme, /\[Send to Paseo\]/);
+  assert.match(readme, /\[Vitals\]/);
+  assert.ok(readme.indexOf(END) < readme.indexOf("## License"));
   assert.equal(run("--check").status, 0);
 });

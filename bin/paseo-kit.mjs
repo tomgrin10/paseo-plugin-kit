@@ -4,7 +4,7 @@
 //   paseo-kit check-dist-tag [--plugin-dir <dir>]   wait for npm, fail if the dist-tag is wrong or a prerelease is latest
 //   paseo-kit dist-tag [<version>]                  print the dist-tag a version publishes to (beta or latest)
 //   paseo-kit vendor [--check] <module> <dir>       copy a shared runtime module into a plugin, or check the copy
-//   paseo-kit other-plugins [--check] [--plugin-dir <dir>]  write (or check) the README's shared Other plugins section
+//   paseo-kit other-plugins [--check] [--plugin-dir <dir>] [--readme <file>]  write (or check) the shared Other plugins section
 import { readFileSync } from "node:fs";
 import { main as releaseNotes } from "../release/release-notes.mjs";
 import { expectedDistTag, waitForDistTags } from "../release/check-dist-tag.mjs";

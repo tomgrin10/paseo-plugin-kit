@@ -160,7 +160,7 @@ other requirement>.
 
 <!-- other-plugins:start … -->
 ## Other plugins
-(generated: npx paseo-kit other-plugins)
+(generated: npm run readme:other-plugins)
 <!-- other-plugins:end -->
 
 ## License
@@ -191,17 +191,39 @@ Every README ends with the same block before License: a table of the other plugi
 linked to its official plugin page (its repo until it's listed) and one line on what it does. Archived plugins are left
 out. The plugin's own row is left out too.
 
-The block is generated, so it can't drift between repos:
+The block is generated, so it can't drift between repos. The kit isn't on npm, and some plugins ban git dependencies
+(`allow-git=none` in `.npmrc`), so every plugin **vendors** the generator like any other kit module and runs its copy:
 
-- The source is [`other-plugins/plugins.json`](../other-plugins/plugins.json) in this kit: name, npm package, repo,
+- The source is [`other-plugins/plugins.mjs`](../other-plugins/plugins.mjs) in this kit: name, npm package, repo,
   plugin page, icon path in the repo, and the one line. Alphabetical by name.
-- In a plugin repo, `npx paseo-kit other-plugins` writes the block into README.md between
-  `<!-- other-plugins:start … -->` and `<!-- other-plugins:end -->` (the first run replaces a hand-written
-  "## Other plugins" section and adds the markers). `npx paseo-kit other-plugins --check` fails when the README is
-  out of date; add it to `npm run verify`.
-- **To refresh it everywhere** (a plugin is added, renamed, listed or archived): edit `plugins.json`, release the kit,
-  then in each plugin repo bump the kit pin, run `npx paseo-kit other-plugins` and commit. One PR per repo, in one round.
-- Icons come from each repo's `main` branch, so a new icon shows in every README as soon as it's merged.
+- The plugin keeps a copy in `scripts/other-plugins/` (two files, headed "Vendored from paseo-plugin-kit vX.Y.Z") and
+  one script in package.json:
+
+  ```jsonc
+  "scripts": {
+    "readme:other-plugins": "node scripts/other-plugins/other-plugins.mjs"
+  }
+  ```
+
+  Send to Paseo, whose package lives in `plugin/` and README at the repo root, adds `--readme ../README.md`.
+- `npm run readme:other-plugins` writes the block between `<!-- other-plugins:start … -->` and
+  `<!-- other-plugins:end -->`, right before `## License` (the first run replaces a hand-written "## Other plugins"
+  section and adds the markers). `npm run readme:other-plugins -- --check` fails when the README is out of date; add it
+  to `npm run verify`.
+- `scripts/` isn't in package.json `files`, so the copy never ships to users.
+
+**To refresh it everywhere** (a plugin is added, renamed, listed or archived):
+
+1. Edit `other-plugins/plugins.mjs` here and release the kit (`vX.Y.Z` tag).
+2. In each plugin, vendor that tag's copy, the same way the plugin vendors its other kit modules:
+   - plugins with the kit in devDependencies (Defer, Smart Session, Transcript Search, Transfer, Vitals, Send to Paseo):
+     bump the pin, `npm install`, then `npx paseo-kit vendor other-plugins scripts/other-plugins`;
+   - plugins without it (Follow-up, Attach Secrets, Dictation, Navigator): from a checkout of the kit at that tag,
+     `node <kit>/bin/paseo-kit.mjs vendor other-plugins scripts/other-plugins`. Where CI checks vendored copies against
+     the kit tag their headers name (Follow-up's `vendored-kit-matches-its-tag`), bump that tag in the same PR.
+3. `npm run readme:other-plugins` and commit the README with the copy. One PR per repo, in one round.
+
+Icons come from each repo's `main` branch, so a new icon shows in every README as soon as it's merged, with no refresh.
 
 What it looks like (from the Vitals README):
 
@@ -286,10 +308,19 @@ Example: **Vitals**.
     "index.client.tsx", "index.server.ts", "client/", "server/", "shared/",
     "docs/media/"
   ],
-  "scripts": { "test": "…", "typecheck": "tsc --noEmit", "verify": "npm run typecheck && npm test" },
+  "scripts": {
+    "test": "…",
+    "typecheck": "tsc --noEmit",
+    "readme:other-plugins": "node scripts/other-plugins/other-plugins.mjs",
+    "verify": "npm run typecheck && npm test && npm run readme:other-plugins -- --check"
+  },
   "devDependencies": { "paseo-plugin-kit": "github:tomgrin10/paseo-plugin-kit#vX.Y.Z" }
 }
 ```
+
+- The kit isn't on npm. A plugin either pins it as a git devDependency (above) or, when its `.npmrc` has
+  `allow-git=none` (Follow-up, Attach Secrets, Dictation, Navigator), leaves it out and vendors kit modules from a kit
+  checkout at a tag. Either way the plugin runs only its vendored copies, never the kit itself.
 
 - `keywords` match the GitHub topics.
 - `files` is an allowlist: everything the plugin loads at runtime, the manifest's icon and media, and `OVERVIEW.md`.
@@ -338,7 +369,7 @@ Example: **Transfer** and **Dictation** (they call the kit's workflow; the other
 
 - `ci.yml` runs `npm ci` and `npm run verify` on every PR and on main.
 - `publish-npm.yml` is the thin caller from the [kit README](../README.md#use-it-in-a-plugin), pinned to a kit tag,
-  with the kit devDependency on the same tag. Keep the filename: npm's trusted publisher names it.
+  with the kit devDependency (if the plugin has one) on the same tag. Keep the filename: npm's trusted publisher names it.
 - npm **trusted publishing** (OIDC, no npm token in secrets), which also gives every version **provenance**. The npm
   trusted publisher is set to this repo, `publish-npm.yml`, and the `npm` environment if the repo uses one.
 - A tag `vX.Y.Z` (or `vX.Y.Z-beta.N` / `-rc.N`) on main is the only way to publish. The workflow checks the tag is on
@@ -424,7 +455,7 @@ An archived plugin keeps pointing people to where its work lives now:
   official plugin page** (`https://paseo.sh/plugins/tomgrin10/<successor>`), or its repo when it has no page.
 - README: a `> [!NOTE]` at the top saying it's archived and where to go instead.
 - Registry: delisted, or left with a note, as the registry maintainers prefer.
-- Removed from `other-plugins/plugins.json`, so it drops out of every Other plugins block on the next refresh.
+- Removed from `other-plugins/plugins.mjs`, so it drops out of every Other plugins block on the next refresh.
 
 Today: `paseo-session-guard` (successor Smart Session), `paseo-graphite` and `paseo-dispatch`.
 
@@ -439,4 +470,5 @@ Today: `paseo-session-guard` (successor Smart Session), `paseo-graphite` and `pa
 - [ ] `ci.yml` + kit `publish-npm.yml` caller; npm trusted publisher set
 - [ ] `changes/` fragments from the first PR; first release as a beta
 - [ ] Listed in the registry with categories; website field set once the page is live
-- [ ] Added to `other-plugins/plugins.json`, kit released, every plugin's block refreshed
+- [ ] Added to `other-plugins/plugins.mjs`, kit released, every plugin's copy re-vendored and its block refreshed
+- [ ] `scripts/other-plugins/` vendored, `readme:other-plugins` script, `--check` in `npm run verify`
