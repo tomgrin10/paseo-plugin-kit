@@ -89,3 +89,10 @@ test("a plugin's vendored copy runs on its own, and --readme points at a README 
   assert.ok(readme.indexOf(END) < readme.indexOf("## License"));
   assert.equal(run("--check").status, 0);
 });
+
+test("the block is prettier-stable: a plugin that runs prettier on README.md keeps it byte for byte", async () => {
+  const prettier = await import("prettier");
+  const readme = applySection("# Transfer\n\nIntro.\n\n## Other plugins\n\n- old\n\n## License\n\nMIT\n", renderSection("paseo-transfer"));
+  assert.equal(await prettier.format(readme, { parser: "markdown" }), readme);
+  assert.equal(await prettier.format(readme, { parser: "markdown", proseWrap: "always", printWidth: 120 }), readme);
+});
