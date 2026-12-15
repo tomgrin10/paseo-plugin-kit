@@ -95,9 +95,13 @@ and on paseo.sh, so a missing or off-family icon reads as an unfinished plugin.
 - **Tile**: 256 px, 20% corner (`rx` 52), dark slate gradient `#232a33` → `#191e25` in both themes, with a 1 px light
   hairline (`rgba(255,255,255,0.08)`) so it holds on dark pages.
 - **Glyph**: drawn on a 24-unit grid at 7× (44 px margin), round 2.25-unit strokes (about 1 px at 16 px), warm white
-  ink `#f4f1ea`. Original drawings, no icon-set paths (so no third-party icon license to ship).
+  ink `#f4f1ea`. Original drawings, no icon-set paths, so the icon itself needs no third-party notice.
 - **One accent element per icon**: the part that says what the plugin does. Accents share one lightness and chroma
   (OKLCH 0.79 / 0.125); only the hue changes per plugin.
+- **Icon-set notices follow the code, not the icon.** When a plugin's own code ships an icon set's paths (Navigator's
+  `client/switcher.ts` draws Lucide paths; Send to Paseo's extension uses Lucide's settings icon), keep that set's
+  license notice in the repo and the package (`assets/LICENSE.lucide`, or one root `THIRD_PARTY_NOTICES.md`). Drop it
+  only when nothing ships the set's paths; naming an icon from Paseo's own set (`icon: "clock"`) ships no paths.
 - Check it at 16, 24, 48 and 128 px on light and dark before shipping.
 
 | Plugin | Accent | What the glyph says |
