@@ -74,38 +74,47 @@ and on paseo.sh, so a missing or off-family icon reads as an unfinished plugin.
 
 | Place | Source | Size it's seen at |
 | --- | --- | --- |
-| Paseo's plugin list, plugin settings and plugin page | `paseo-plugin.json` `icon` (package-relative PNG) | 24 to 64 px |
-| paseo.sh plugin card and page | Manifest `icon`, unless the registry record overrides it with `listing.icon` | 40 to 96 px |
+| Paseo's Settings → Plugins (Browse, Installed, plugin page, related) | The registry's icon (manifest `icon` of the pinned version) | 32 and 48 px |
+| paseo.sh cards, plugin page, related list | The same registry icon | 24, 36 and 56 px |
 | README, first line | `assets/icon.png` via `raw.githubusercontent.com/.../main/assets/icon.png` | 80 px |
 | GitHub social preview | Drawn into the 1280×640 preview | about 160 px |
-| Sidebar rows, header buttons, composer pills inside the plugin | The same glyph, without the tile, at the UI's own size | 16 to 20 px |
 
 **Files**
 
 - `assets/icon.svg`: the source, 256×256 viewBox, with a `<title>` holding the display name.
 - `assets/icon.png`: 256×256 PNG rendered from the SVG, transparent outside the tile. Ship it in the package
   (`assets/` is in `files`) and point the manifest at it.
-- `assets/LICENSE.<set>` when the glyph comes from an icon set (today: `assets/LICENSE.lucide`).
-- Never set `listing.icon` in the registry record. One icon in the package keeps Paseo, paseo.sh and the README in step;
-  an override goes stale on the next redesign.
+- Hosts read the registry's icon: `listing.icon` if the record sets one, else the manifest `icon` of the pinned npm
+  version. So a new icon reaches paseo.sh and Paseo with the plugin's next npm release (a patch is enough), once the
+  registry bumps to it. Never set `listing.icon`: it goes stale on the next redesign.
+- Hosts draw the tile at 24, 32, 36, 48 and 56 px, round it at 21 to 25% and add a 1 px border; the icon's own 20%
+  corner sits inside every host's radius, so it clips cleanly, and still looks right on its own in the README.
 
-**Family style (current)**
+**Family rules**
 
-All current icons except Follow-up's use this recipe:
+- **Tile**: 256 px, 20% corner (`rx` 52), dark slate gradient `#232a33` → `#191e25` in both themes, with a 1 px light
+  hairline (`rgba(255,255,255,0.08)`) so it holds on dark pages.
+- **Glyph**: drawn on a 24-unit grid at 7× (44 px margin), round 2.25-unit strokes (about 1 px at 16 px), warm white
+  ink `#f4f1ea`. Original drawings, no icon-set paths (so no third-party icon license to ship).
+- **One accent element per icon**: the part that says what the plugin does. Accents share one lightness and chroma
+  (OKLCH 0.79 / 0.125); only the hue changes per plugin.
+- Check it at 16, 24, 48 and 128 px on light and dark before shipping.
 
-- Tile: 256×256, corner radius 52, fill `#1c2229`.
-- Glyph: one Lucide icon, 152×152 at (52, 52), stroke `#f3f0e8`, width 1.8, round caps and joins, no fill.
-- One glyph per plugin, chosen for what the plugin does (Defer a clock, Vitals a pulse line, Transfer two arrows).
+| Plugin | Accent | What the glyph says |
+| --- | --- | --- |
+| Follow-up | `#c7a8ff` | the loop mark: a thread that goes out and comes back; the dot is what's left to do |
+| Attach Secrets | `#dfb453` | a password field: the value stays masked |
+| Defer | `#56c9fb` | a clock that runs forward: send it later |
+| Send to Paseo | `#73d297` | a pull request with work leaving it for an agent |
+| Smart Session | `#fba26f` | a pace gauge: how fast the session is being used |
+| Navigator | `#33d3d3` | back and forward through where you've been |
+| Transcript Search | `#b0c666` | lines of a conversation under a lens |
+| Transfer | `#93b9ff` | two hosts, the workspace going from one to the other |
+| Vitals | `#ff98a1` | three meters: CPU, RAM, disk |
+| Dictation | `#f09ad4` | a microphone |
 
-It must read at 16 px: check the PNG at 16, 24, 32 and 80 px on light and dark backgrounds before shipping.
-
-**Final set**
-
-> **Placeholder.** A new icon family is being designed for every plugin. When it lands, this section gets its final
-> rules (tile, palette, glyph style, sizes) and a preview of the whole set, and every plugin switches to it in one round.
-> Until then, use the current recipe above.
-
-<!-- icon-set: replace this comment with the final set preview image and its per-plugin table -->
+A new plugin picks an unused hue at the same lightness and chroma and draws its glyph to the same grid and stroke.
+Follow-up keeps its own loop mark, matched to the family in stroke weight, dot size and tile.
 
 ## 4. README
 
@@ -264,7 +273,7 @@ Example: **Attach Secrets** (newest, cleanest layout), plus `changes/` from Foll
 ```
 .github/workflows/ci.yml           # npm ci + npm run verify on PRs and main
 .github/workflows/publish-npm.yml  # calls the kit's reusable workflow (keep this filename)
-assets/icon.svg, icon.png, LICENSE.lucide
+assets/icon.svg, icon.png               # the family icon (section 3)
 changes/README.md                  # how to write a release-note fragment
 client/ server/ shared/            # code
 docs/media/                        # README and listing images
@@ -462,7 +471,7 @@ Today: `paseo-session-guard` (successor Smart Session), `paseo-graphite` and `pa
 ## Checklist for a new plugin
 
 - [ ] Slug, display name, `paseo-<slug>` repo and package, manifest `id` = slug
-- [ ] Icon in the family style: `assets/icon.svg` + 256 px `assets/icon.png`, checked at 16 to 80 px
+- [ ] Icon in the family style (own accent hue): `assets/icon.svg` + 256 px `assets/icon.png`, checked at 16 to 128 px
 - [ ] About: description = package.json description, website = plugin page (once listed), topics, social preview
 - [ ] README in the skeleton above, with the four badges, light/dark hero, synthetic-data note, For agents, generated Other plugins block
 - [ ] `OVERVIEW.md` shipped; manifest `media` cover first
