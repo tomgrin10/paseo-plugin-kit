@@ -12,6 +12,8 @@ import { PLUGINS } from "./plugins.mjs";
 
 export const START = "<!-- other-plugins:start (generated from paseo-plugin-kit's other-plugins/plugins.mjs; refresh with `npm run readme:other-plugins`) -->";
 export const END = "<!-- other-plugins:end -->";
+const IGNORE_START = "<!-- prettier-ignore-start -->";
+const IGNORE_END = "<!-- prettier-ignore-end -->";
 
 export function loadPlugins() {
   return PLUGINS;
@@ -26,7 +28,9 @@ export function renderSection(self, plugins = PLUGINS) {
     const href = p.page ?? `https://github.com/${p.repo}`;
     return `| <a href="${href}"><img src="${icon}" width="32" height="32" alt=""></a> | [${cell(p.name)}](${href}) | ${cell(p.line)} |`;
   });
-  return [START, "## Other plugins", "", "| | Plugin | What it does |", "| --- | --- | --- |", ...rows, END].join("\n");
+  // Inside prettier-ignore, so plugins that run prettier on README.md (Transfer) keep the table as written instead of
+  // padding every cell; the blank lines around each comment are where prettier would put them.
+  return [START, "", IGNORE_START, "", "## Other plugins", "", "| | Plugin | What it does |", "| --- | --- | --- |", ...rows, "", IGNORE_END, "", END].join("\n");
 }
 
 /** README text with the section in place: always right before "## License" when there is one, else where it was, else at the end. */
