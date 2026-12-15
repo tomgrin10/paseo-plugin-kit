@@ -2,6 +2,8 @@
 
 Tooling shared by Tom's Paseo plugins. The kit itself is CI-only: nothing installs it at runtime. Shared runtime modules reach users only as a copy each plugin vendors (see below).
 
+**[How a plugin in this family looks](docs/plugin-guide.md)**: the repo, README, icon, About fields, release flow and listing every plugin should have, with the best current example of each.
+
 - **`paseo-kit` bin**
   - `paseo-kit release-notes [--check] <tag> [--plugin-dir <dir>]` prints the GitHub release body. Betas are generated from the PRs merged since the previous tag. Stable and rc releases use a curated `release-notes/<version>.md`; `--check` fails when that file is missing.
   - `paseo-kit dist-tag [<version>]` prints the npm dist-tag for a version: `beta` for any prerelease, `latest` otherwise.

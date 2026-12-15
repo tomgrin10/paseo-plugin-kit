@@ -1,0 +1,2 @@
+- `paseo-kit other-plugins` writes every plugin README's Other plugins block (icon, name linked to the plugin page, one line) from one list in the kit, and `--check` catches a stale copy.
+- A guide to how every plugin should look: repo, README, icon, About fields, releases and listing.
