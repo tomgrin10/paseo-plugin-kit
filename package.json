@@ -1,7 +1,7 @@
 {
   "name": "paseo-plugin-kit",
-  "version": "0.5.0",
-  "description": "Tooling shared by Tom's Paseo plugins: release notes, the npm dist-tag guard, a reusable publish workflow, and runtime modules plugins vendor (report an issue, settings feeds, the daemon endpoint).",
+  "version": "0.5.1-beta.0",
+  "description": "Tooling shared by Tom's Paseo plugins: release notes, the npm dist-tag guard, a reusable publish workflow, and runtime modules plugins vendor (report an issue, settings feeds, the daemon endpoint, layout-aware search).",
   "license": "MIT",
   "type": "module",
   "private": true,
@@ -20,7 +20,8 @@
     "call-plugin/",
     "popover-canvas/",
     "other-plugins/",
-    "secret-core/"
+    "secret-core/",
+    "layout-swap/"
   ],
   "engines": {
     "node": ">=22"
