@@ -1,0 +1,1 @@
+- Secret core: a plugin stopped while its secrets guard was still starting no longer leaves the guard's socket open and its lease held; the stop waits for the start, then gives both back.
