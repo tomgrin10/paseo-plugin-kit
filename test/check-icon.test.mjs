@@ -61,6 +61,23 @@ test("fails each way a release could leave the registry without the right icon",
   }
 });
 
+test("a manifest icon elsewhere must be the same image as assets/icon.png", () => {
+  const dir = plugin();
+  try {
+    mkdirSync(join(dir, "media"));
+    writeFileSync(join(dir, "media/tile.png"), png(256, 256));
+    writeFileSync(join(dir, "paseo-plugin.json"), JSON.stringify({ name: "Example", icon: "media/tile.png" }));
+    const files = ["paseo-plugin.json", "assets/icon.png", "media/tile.png"];
+    assert.equal(checkIcon(dir, files), "media/tile.png");
+    const other = png(256, 256);
+    other[32] = 1;
+    writeFileSync(join(dir, "media/tile.png"), other);
+    assert.throws(() => checkIcon(dir, files), /differs from assets\/icon\.png/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("the CLI reads npm's real pack list: an icon left out of files fails the release", () => {
   const good = plugin();
   const bad = plugin({ files: ["paseo-plugin.json"] });

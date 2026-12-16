@@ -26,6 +26,12 @@ export function checkIcon(dir, packedFiles) {
   const size = pngSize(readFileSync(file));
   if (!size) throw new Error(`the icon ${rel} is not a PNG`);
   if (size.width !== 256 || size.height !== 256) throw new Error(`the icon ${rel} is ${size.width}x${size.height}; render it at 256x256`);
+  // The family's source icon lives at assets/icon.png (README header, guide). A manifest pointing at another file must
+  // ship the same image, or the registry shows a different icon from the repo's.
+  const source = join(dir, "assets/icon.png");
+  if (rel !== "assets/icon.png" && existsSync(source) && !readFileSync(source).equals(readFileSync(file))) {
+    throw new Error(`the manifest icon ${rel} differs from assets/icon.png; point "icon" at assets/icon.png`);
+  }
   return rel;
 }
 
