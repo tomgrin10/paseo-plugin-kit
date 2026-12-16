@@ -51,7 +51,7 @@ export interface AttentionReporterOptions {
 
 const realTimer = (run: () => void, ms: number) => {
   const handle = setTimeout(run, ms);
-  handle.unref?.();
+  (handle as { unref?: () => void }).unref?.(); // a number where DOM or React types replace Node's setTimeout
   return { cancel: () => clearTimeout(handle) };
 };
 
