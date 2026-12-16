@@ -19,7 +19,8 @@
     "daemon-endpoint/",
     "call-plugin/",
     "popover-canvas/",
-    "other-plugins/"
+    "other-plugins/",
+    "secret-core/"
   ],
   "engines": {
     "node": ">=22"

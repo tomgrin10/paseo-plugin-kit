@@ -211,6 +211,32 @@ const Content = () => <Canvas footer={<Button />}>{rows}</Canvas>;  // footer pi
 The signal is the client capabilities that shipped with the raw canvas (`addComposerPillItem`, `addAction`): the
 plugin SDK exposes no app version.
 
+### `secret-core`: secrets for agents through files
+
+Passing a secret (an API key, a password, a certificate) to an agent without the value entering its conversation: the
+plugin writes the value to a 0600 file and the agent gets only the path. Vendor it with
+`paseo-kit vendor secret-core server/secret-core`. It imports only `node:` modules.
+
+```ts
+import { attachText, createSecretStore, SecretGuard, validateName, validateValue } from "./secret-core/index.ts";
+
+const store = createSecretStore({ root: join(paseoHome, "secrets") });  // one root per host, shared by every plugin
+const ref = await store.write({ name: "STRIPE_SECRET_KEY", value, owner: { workspaceId }, ttlMs, source: "agent-request" });
+message(attachText(ref));                                    // name, path and how to use it; never the value
+const guard = new SecretGuard({ pluginId: "my-plugin", store, paseoHome });
+await guard.start();                                         // lease: one plugin per root serves the hook and the rules
+appendSystemPrompt(guard.rules());                           // null when another plugin on this root holds the lease
+await guard.sync();                                          // after a write or removal: the hook is in only while a secret lives
+```
+
+- **The store**: atomic writes (temp file, fsync, rename), never follows a symlink, 64 KiB cap, paths stay inside the
+  root, `list` returns names and paths only, `sweep`/`removeOwnedBy` for expiry and archive.
+- **The guard** (`checkToolCall`, served by `SecretGuard` over a unix socket to a Claude Code PreToolUse hook): blocks a
+  read tool or a shell read of a secret file and says how to use it instead. It stops accidental reads, not a
+  determined agent: anything with a shell can still read a file it can name.
+- **The backstop**: `findLeaks(text, store)` finds a value in a transcript by keyed fingerprints, for agents the hook
+  doesn't reach (Codex).
+
 ## Releasing the kit
 
 1. Bump `version` in package.json, fold `changes/` into `release-notes/<version>.md` (New / Improved / Fixed), and merge to main.
