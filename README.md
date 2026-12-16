@@ -237,6 +237,26 @@ await guard.sync();                                          // after a write or
 - **The backstop**: `findLeaks(text, store)` finds a value in a transcript by keyed fingerprints, for agents the hook
   doesn't reach (Codex).
 
+### `layout-swap`: search that forgives the keyboard layout
+
+A query typed with the wrong keyboard layout active still finds what was meant: `דצשרא` finds "Smart Session". Plain
+JavaScript with its types in `index.d.mts`, so a standalone script can inline it too. Vendor it with
+`paseo-kit vendor layout-swap shared/layout-swap`.
+
+```ts
+import { withLayouts, filterWithLayouts, layoutHint, layoutQueries, LayoutCapture } from "./layout-swap/index.mjs";
+const hits = withLayouts(query, q => search(q), { keyOf: hit => hit.id, physical }); // typed matches first, then converted
+const hint = layoutHint(hits);              // "Showing results for …" only when a converted query finds more
+const kept = filterWithLayouts(items, (item, q) => item.title.includes(q), query, physical); // a filtered list, its own order
+const capture = new LayoutCapture();        // web: on keydown capture.key(e, value, selectionStart, selectionEnd),
+const rebuilt = capture.change(value);      // then on change: the query as typed on US QWERTY, or null
+```
+
+A converted query comes from the physical keys typed (`LayoutCapture`, any layout on the web; paste, cut, drop, IME
+composition and selection edits drop it until the field is empty), else from tables for the Hebrew SI-1452 and Russian
+ЙЦУКЕН key positions (phones, paste). `layoutQueries(query, physical)` gives the raw variants. Follow-up and Switcher use
+it.
+
 ## Releasing the kit
 
 1. Bump `version` in package.json, fold `changes/` into `release-notes/<version>.md` (New / Improved / Fixed), and merge to main.
