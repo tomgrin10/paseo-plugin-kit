@@ -1,1 +1,2 @@
 - The guide says where screenshots live: README and listing images in `docs/media/`, every other screenshot in `docs/screenshots/<topic>/`, and AGENTS.md carries the rule.
+- The guide says a plugin whose `.npmrc` sets `allow-git=none` keeps its own publish workflow until the kit is on the npm registry.
