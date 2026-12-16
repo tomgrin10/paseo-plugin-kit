@@ -93,6 +93,23 @@ describe("SecretGuard", () => {
     await assert.rejects(stat(socket), "the socket goes with the guard");
   });
 
+  test("a stop during start leaves nothing behind: no socket listening, no lease, no timer", async () => {
+    const root = join(dir, "race", "secrets");
+    const store = createSecretStore({ root });
+    // The lease claim is slow (a busy disk), so the plugin's stop lands while start() is still waiting on it.
+    let release!: () => void;
+    const claimed = new Promise<void>(done => { release = done; });
+    const slow = { ...store, claimGuard: async (id: string, ttl?: number) => { await claimed; return store.claimGuard(id, ttl); } };
+    const g = new SecretGuard({ pluginId: "plugin-a", store: slow, paseoHome: join(dir, "paseo") });
+    const starting = g.start();
+    const stopping = g.stop();
+    release();
+    await starting; await stopping;
+    assert.equal(g.holds, false, "a stopped guard holds nothing");
+    assert.equal(await store.guardHolder(), null, "the lease is free for another plugin");
+    await assert.rejects(stat(await guardSocketPath(root, "plugin-a")), "no socket outlives the stop");
+  });
+
   test("off: the guard never takes the lease", async () => {
     const store = createSecretStore({ root: join(dir, "off", "secrets") });
     const g = new SecretGuard({ pluginId: "plugin-a", store, paseoHome: join(dir, "paseo"), enabled: async () => false });

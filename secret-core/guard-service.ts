@@ -59,6 +59,8 @@ export class SecretGuard {
   private armed = false;
   private stopped = false;
   private syncing: Promise<unknown> = Promise.resolve();
+  /** The tick in flight: stop() waits for it, so a lease or socket it takes after the stop is given back. */
+  private ticking: Promise<void> = Promise.resolve();
   private readonly options: SecretGuardOptions;
 
   constructor(options: SecretGuardOptions) {
@@ -73,6 +75,7 @@ export class SecretGuard {
   async start(): Promise<void> {
     this.stopped = false;
     await this.tick();
+    if (this.stopped) return;
     this.timer = setInterval(() => void this.tick(), LEASE_RENEW_MS);
     this.timer.unref?.();
   }
@@ -82,6 +85,8 @@ export class SecretGuard {
     this.stopped = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    // A stop that lands mid-start (or mid-renewal) waits for that tick, then gives back what it took.
+    await this.ticking;
     if (this.holding) await this.drop();
   }
 
@@ -108,7 +113,14 @@ export class SecretGuard {
   }
 
   /** Renews (or takes, or gives up) the lease, then puts the hook in or takes it out. */
-  async tick(): Promise<void> {
+  tick(): Promise<void> {
+    if (this.stopped) return Promise.resolve();
+    const run = this.ticking.then(() => this.renew());
+    this.ticking = run;
+    return run;
+  }
+
+  private async renew(): Promise<void> {
     if (this.stopped) return;
     try {
       const enabled = this.options.enabled ? await this.options.enabled() : true;
@@ -117,6 +129,11 @@ export class SecretGuard {
         return;
       }
       const held = await this.options.store.claimGuard(this.options.pluginId);
+      if (this.stopped) {
+        // Stopped while claiming: stop() drops the lease once this tick ends; never open a socket now.
+        if (held) this.holding = true;
+        return;
+      }
       if (held && !this.holding) {
         this.holding = true;
         await this.startSocket();
