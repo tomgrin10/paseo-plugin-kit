@@ -66,6 +66,8 @@ jobs:
       # A stable or rc tag needs curated notes (release-notes/<version>.md) before anything is published.
       - name: Require curated release notes
         run: node_modules/.bin/paseo-kit release-notes --check "$RELEASE_TAG"
+      - name: Require the plugin icon in the package
+        run: node_modules/.bin/paseo-kit check-icon
       - name: Choose the npm dist-tag
         id: dist
         run: |

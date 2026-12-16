@@ -1,0 +1,1 @@
+- Plugins can vendor `layout-swap`: search that still finds what was meant when the query was typed on the wrong keyboard layout (Hebrew and Russian tables, or the physical keys typed on the web).

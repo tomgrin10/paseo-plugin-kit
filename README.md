@@ -8,9 +8,10 @@ Tooling shared by Tom's Paseo plugins. The kit itself is CI-only: nothing instal
   - `paseo-kit release-notes [--check] <tag> [--plugin-dir <dir>]` prints the GitHub release body. Betas are generated from the PRs merged since the previous tag. Stable and rc releases use a curated `release-notes/<version>.md`; `--check` fails when that file is missing.
   - `paseo-kit dist-tag [<version>]` prints the npm dist-tag for a version: `beta` for any prerelease, `latest` otherwise.
   - `paseo-kit check-dist-tag` waits up to 15 minutes for npm using direct no-cache registry reads and backoff capped at 30 seconds, then fails if the dist-tag is still wrong. A prerelease on `latest` fails immediately.
+  - `paseo-kit check-icon [--plugin-dir <dir>]` fails when the package wouldn't ship its manifest `icon` as a 256x256 PNG (no `icon`, a URL, left out of `files`, not a PNG, wrong size). It reads npm's own pack list. paseo.sh and Paseo show the pinned version's manifest icon, so a release without it shows a letter tile.
   - `paseo-kit other-plugins [--check] [--plugin-dir <dir>] [--readme <file>]` writes the README's shared Other plugins block (icon, name linked to the plugin page, one line, for every other plugin) from [`other-plugins/plugins.mjs`](other-plugins/plugins.mjs). Plugins vendor it (`paseo-kit vendor other-plugins scripts/other-plugins`) and run the copy with `npm run readme:other-plugins`; see the [guide](docs/plugin-guide.md#other-plugins-shared-block).
   - `paseo-kit vendor <module> <dir>` copies a shared runtime module into a plugin; `paseo-kit vendor --check <module> <dir>` fails when that copy differs from the kit version the plugin pins.
-- **Reusable workflow** `.github/workflows/publish-npm.yml` (`workflow_call`): checks the tag is on main and matches package.json, requires curated notes, then publishes with trusted publishing to the right dist-tag. It verifies package integrity and dist-tags together within one 15-minute deadline after publication or on a rerun, then creates or updates the GitHub release. Pin the workflow and devDependency to the same kit tag so both use this verifier.
+- **Reusable workflow** `.github/workflows/publish-npm.yml` (`workflow_call`): checks the tag is on main and matches package.json, requires curated notes and the plugin icon (`check-icon`), then publishes with trusted publishing to the right dist-tag. It verifies package integrity and dist-tags together within one 15-minute deadline after publication or on a rerun, then creates or updates the GitHub release. Pin the workflow and devDependency to the same kit tag so both use this verifier.
 
 ## Use it in a plugin
 
@@ -236,6 +237,26 @@ await guard.sync();                                          // after a write or
   determined agent: anything with a shell can still read a file it can name.
 - **The backstop**: `findLeaks(text, store)` finds a value in a transcript by keyed fingerprints, for agents the hook
   doesn't reach (Codex).
+
+### `layout-swap`: search that forgives the keyboard layout
+
+A query typed with the wrong keyboard layout active still finds what was meant: `דצשרא` finds "Smart Session". Plain
+JavaScript with its types in `index.d.mts`, so a standalone script can inline it too. Vendor it with
+`paseo-kit vendor layout-swap shared/layout-swap`.
+
+```ts
+import { withLayouts, filterWithLayouts, layoutHint, layoutQueries, LayoutCapture } from "./layout-swap/index.mjs";
+const hits = withLayouts(query, q => search(q), { keyOf: hit => hit.id, physical }); // typed matches first, then converted
+const hint = layoutHint(hits);              // "Showing results for …" only when a converted query finds more
+const kept = filterWithLayouts(items, (item, q) => item.title.includes(q), query, physical); // a filtered list, its own order
+const capture = new LayoutCapture();        // web: on keydown capture.key(e, value, selectionStart, selectionEnd),
+const rebuilt = capture.change(value);      // then on change: the query as typed on US QWERTY, or null
+```
+
+A converted query comes from the physical keys typed (`LayoutCapture`, any layout on the web; paste, cut, drop, IME
+composition and selection edits drop it until the field is empty), else from tables for the Hebrew SI-1452 and Russian
+ЙЦУКЕН key positions (phones, paste). `layoutQueries(query, physical)` gives the raw variants. Follow-up and Switcher use
+it.
 
 ## Releasing the kit
 
