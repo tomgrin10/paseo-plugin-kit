@@ -265,6 +265,9 @@ Example: **Vitals** (demo mode with a fixture host) and **Transfer** (real runs 
   (`PASEO_VITALS_FIXTURE`) and Smart Session do, and say so in the `<sub>` line.
 - **Light and dark.** Store `docs/media/<slug>-<what>.png` (dark) and `-light.png`, and show them with `<picture>`.
 - **Files** live in `docs/media/` and ship in the package (`docs/media/` in `files`) so the manifest can reference them.
+- **Every other screenshot lives in `docs/screenshots/<topic>/`**: PR evidence, before/after pairs, review renders,
+  store listings. One folder per repo, never `docs/pr/`, `docs/evidence/`, `.github/pr-media/` or a new folder per
+  feature. It stays out of `files`, so it never ships. Same data rules as above.
 - **Manifest `media`**: cover first (cards use the first image), then a GIF of the main flow, then 2 to 4 screens,
   then mobile. Videos are HTTPS URLs pinned to a commit (jsDelivr), as Follow-up does.
 - **Alt text** says what's on screen in a sentence, with the real labels and numbers shown.
@@ -281,13 +284,14 @@ assets/icon.svg, icon.png               # the family icon (section 3)
 changes/README.md                  # how to write a release-note fragment
 client/ server/ shared/            # code
 docs/media/                        # README and listing images
+docs/screenshots/<topic>/          # every other screenshot (PR evidence, renders); not shipped
 release-notes/<version>.md         # curated notes for each stable and rc
 tests/
 index.client.tsx, index.server.ts
 paseo-plugin.json
 OVERVIEW.md                        # the plugin page text, shipped in the package
 README.md
-AGENTS.md                          # agent instructions: public-repo rules, invariants, how to verify
+AGENTS.md                          # agent instructions: public-repo rules, screenshot folders, invariants, how to verify
 CLAUDE.md                          # one line: see AGENTS.md
 PRODUCT.md, DESIGN.md              # who it's for, design rules (when the plugin has UI)
 LICENSE                            # MIT
@@ -296,8 +300,8 @@ package.json, package-lock.json, tsconfig.json, .gitignore
 
 - **LICENSE**: MIT, `Copyright (c) <year> <author>`. A plugin adapted from someone else's keeps their notice too and
   says so in the README's License section.
-- **AGENTS.md** starts with the "Public repo: no real identifiers" section (copy it from this kit's AGENTS.md), then
-  the plugin's invariants, each with the test that guards it.
+- **AGENTS.md** starts with the "Public repo: no real identifiers" and "Screenshots" sections (copy both from this
+  kit's AGENTS.md), then the plugin's invariants, each with the test that guards it.
 - No local-only files in the repo: no symlinks, caches, state dumps or files generated from a real setup.
 
 ## 7. package.json
