@@ -1,0 +1,1 @@
+- New `paseo-kit check-icon`, run by the publish workflow before publishing: a release fails when its package would not ship the manifest icon as a 256x256 PNG, so paseo.sh and Paseo never fall back to a letter tile.

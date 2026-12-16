@@ -3,11 +3,13 @@
 //   paseo-kit release-notes [--check] <tag> [--plugin-dir <dir>]
 //   paseo-kit check-dist-tag [--plugin-dir <dir>]   wait for npm, fail if the dist-tag is wrong or a prerelease is latest
 //   paseo-kit dist-tag [<version>]                  print the dist-tag a version publishes to (beta or latest)
+//   paseo-kit check-icon [--plugin-dir <dir>]       fail if the package doesn't ship its manifest icon as a 256x256 PNG
 //   paseo-kit vendor [--check] <module> <dir>       copy a shared runtime module into a plugin, or check the copy
 //   paseo-kit other-plugins [--check] [--plugin-dir <dir>] [--readme <file>]  write (or check) the shared Other plugins section
 import { readFileSync } from "node:fs";
 import { main as releaseNotes } from "../release/release-notes.mjs";
 import { expectedDistTag, waitForDistTags } from "../release/check-dist-tag.mjs";
+import { checkIcon, packedFiles } from "../release/check-icon.mjs";
 import { main as vendor } from "../vendor/vendor.mjs";
 import { main as otherPlugins } from "../other-plugins/other-plugins.mjs";
 
@@ -23,9 +25,17 @@ else if (command === "dist-tag") console.log(expectedDistTag(args[0] ?? pkg(plug
 else if (command === "check-dist-tag") {
   const { name, version } = pkg(pluginDir());
   console.log(`Registry verified: ${name}@${version} is ${await waitForDistTags(name, version)}.`);
+} else if (command === "check-icon") {
+  const dir = pluginDir();
+  try {
+    console.log(`Icon ships: ${checkIcon(dir, packedFiles(dir))} (256x256 PNG).`);
+  } catch (error) {
+    console.error(`::error::${error.message}`);
+    process.exit(1);
+  }
 } else if (command === "vendor") vendor(args);
 else if (command === "other-plugins") otherPlugins(args);
 else {
-  console.error("usage: paseo-kit <release-notes|dist-tag|check-dist-tag|vendor|other-plugins> ...");
+  console.error("usage: paseo-kit <release-notes|dist-tag|check-dist-tag|check-icon|vendor|other-plugins> ...");
   process.exit(2);
 }
