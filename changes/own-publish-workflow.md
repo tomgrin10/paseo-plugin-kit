@@ -1,0 +1,1 @@
+- The guide says a plugin with its own working trusted-publishing workflow keeps it, and no longer lists Navigator among the plugins that ban git dependencies.

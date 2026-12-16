@@ -336,7 +336,7 @@ Example: **Vitals**.
 ```
 
 - The kit isn't on npm. A plugin either pins it as a git devDependency (above) or, when its `.npmrc` has
-  `allow-git=none` (Follow-up, Attach Secrets, Dictation, Navigator), leaves it out and vendors kit modules from a kit
+  `allow-git=none` (Follow-up, Attach Secrets, Dictation), leaves it out and vendors kit modules from a kit
   checkout at a tag. Either way the plugin runs only its vendored copies, never the kit itself.
 
 - `keywords` match the GitHub topics.
@@ -387,8 +387,9 @@ Example: **Transfer** and **Dictation** (they call the kit's workflow; the other
 - `ci.yml` runs `npm ci` and `npm run verify` on every PR and on main.
 - `publish-npm.yml` is the thin caller from the [kit README](../README.md#use-it-in-a-plugin), pinned to a kit tag,
   with the kit devDependency (if the plugin has one) on the same tag. Keep the filename: npm's trusted publisher names it.
-- A plugin whose `.npmrc` sets `allow-git=none` keeps its own `publish-npm.yml` (same filename, trusted publishing and
-  checks) until the kit is installable from the npm registry. Attach Secrets and Follow-up do this.
+- A plugin with its own working trusted-publishing workflow keeps it (same filename, trusted publishing and checks):
+  one whose `.npmrc` sets `allow-git=none` (Attach Secrets, Follow-up), or one whose release the kit workflow doesn't
+  cover (Smart Session's beta notes from `changes/`, Send to Paseo's `plugin/` package and Chrome extension).
 - npm **trusted publishing** (OIDC, no npm token in secrets), which also gives every version **provenance**. The npm
   trusted publisher is set to this repo, `publish-npm.yml`, and the `npm` environment if the repo uses one.
 - A tag `vX.Y.Z` (or `vX.Y.Z-beta.N` / `-rc.N`) on main is the only way to publish. The workflow checks the tag is on
@@ -486,7 +487,7 @@ Today: `paseo-session-guard` (successor Smart Session), `paseo-graphite` and `pa
 - [ ] README in the skeleton above, with the four badges, light/dark hero, synthetic-data note, For agents, generated Other plugins block
 - [ ] `OVERVIEW.md` shipped; manifest `media` cover first
 - [ ] Every human action has an agent tool
-- [ ] `ci.yml` + kit `publish-npm.yml` caller (own workflow when `.npmrc` has `allow-git=none`); npm trusted publisher set
+- [ ] `ci.yml` + kit `publish-npm.yml` caller (or its own working trusted-publishing workflow); npm trusted publisher set
 - [ ] `changes/` fragments from the first PR; first release as a beta
 - [ ] Listed in the registry with categories; website field set once the page is live
 - [ ] Added to `other-plugins/plugins.mjs`, kit released, every plugin's copy re-vendored and its block refreshed
