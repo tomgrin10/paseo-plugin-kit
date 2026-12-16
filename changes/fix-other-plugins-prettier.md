@@ -1,1 +1,0 @@
-- The Other plugins block stays as written in plugins that run prettier on README.md.

@@ -1,2 +1,0 @@
-- Plugins can vendor `other-plugins`: it writes the README's Other plugins block (icon, name linked to the plugin page, one line) from one list in the kit, and `--check` catches a stale README.
-- A guide to how every plugin should look: repo, README, icon, About fields, releases and listing.

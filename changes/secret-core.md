@@ -1,1 +1,0 @@
-- New `secret-core` module: a store that writes secrets to 0600 files, the guard that keeps agents from reading them, the agent-facing text, a leak backstop, and the shared guard wiring (`SecretGuard`: one lease per store root, a Claude Code PreToolUse hook served over a unix socket). Extracted from Attach Secrets so Follow-up can use the same store and guard.
