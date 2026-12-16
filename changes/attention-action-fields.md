@@ -1,1 +1,0 @@
-- `call-plugin/attention` items can use Follow-up's newer button fields: `opens: "link"` (the RPC answers a fresh link), one `field` input (with its own button words once it has text), and `dismissRpc` (Remove tells the plugin).

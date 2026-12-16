@@ -1,1 +1,0 @@
-- The guide says when to keep an icon set's license notice: whenever the plugin's code ships its paths.
