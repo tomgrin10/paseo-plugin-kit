@@ -76,3 +76,15 @@ test("a changed set stops naming the items it dropped at once, and onTaken hears
   assert.deepEqual(heard, [["a", "b"], ["a"]]);
   r.stop();
 });
+
+test("an action's link, field and dismiss RPC go to Follow-up as written", async () => {
+  const sent: Array<{ items: AttentionItem[] }> = [];
+  const r = new AttentionReporter({ source: "example", call: pluginCaller(followUp("present", sent as unknown[])), setTimer: () => ({ cancel() {} }) });
+  const withAction: AttentionItem = {
+    ...item("sign-in:acme"),
+    action: { label: "Sign in", plugin: "example", rpc: "signInLink", input: { id: "acme" }, opens: "link", field: { name: "callback", label: "Paste the address", placeholder: "Paste it here", secret: true, submitLabel: "Finish" }, dismissRpc: "cancelSignIn" },
+  };
+  await r.update([withAction]);
+  assert.deepEqual(sent[0]!.items, [withAction]);
+  r.stop();
+});
