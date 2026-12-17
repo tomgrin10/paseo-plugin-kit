@@ -3,11 +3,11 @@
  * through one `Redactor`, so the agent's words, the diagnostics and the log lines are cleaned by the same rules:
  *
  * - tokens (GitHub, OpenAI/Anthropic-style `sk-`, Slack `xox*`, bearer headers, AWS keys, JWTs, private key blocks)
- *   → `<token>`;
- * - emails → `<email>`, IPv4/IPv6 addresses → `<ip>`, the machine's hostname → `<host>`;
- * - the home directory → `~` (and any other `/home/<user>` or `/Users/<user>` → `~<user>` is not kept: `~`);
- * - a private repository's `owner/name` → `repo-N`, its bare name → `repo-N`, an owner with no public repository →
- *   `org-N`; PR titles from private repositories → `PR-N`. N is stable within one report, in order of first sight.
+ *   -> `<token>`;
+ * - emails -> `<email>`, IPv4/IPv6 addresses -> `<ip>`, the machine's hostname -> `<host>`;
+ * - the home directory -> `~` (and any other `/home/<user>` or `/Users/<user>` -> `~<user>` is not kept: `~`);
+ * - a private repository's `owner/name` -> `repo-N`, its bare name -> `repo-N`, an owner with no public repository ->
+ *   `org-N`; PR titles from private repositories -> `PR-N`. N is stable within one report, in order of first sight.
  *
  * Public repositories keep their names, and the developer can let a name through with `allow`. Pure and synchronous:
  * whether a repository is public is decided before (see `Visibility` in index.ts).

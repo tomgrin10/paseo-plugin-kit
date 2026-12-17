@@ -1,7 +1,7 @@
 // Where a plugin's own daemon connection goes, for every way Paseo can listen, and how it reports a failure.
 //
-// `daemon.listen` takes the forms Paseo's own `parseListenString` does: a socket path (`/…`, `~/…`, `unix://…`), a
-// Windows pipe (`\\.\pipe\…`, `pipe://…`), a bare port, `host:port`, `[v6]:port`, and a comma list whose first entry is
+// `daemon.listen` takes the forms Paseo's own `parseListenString` does: a socket path (`/...`, `~/...`, `unix://...`), a
+// Windows pipe (`\\.\pipe\...`, `pipe://...`), a bare port, `host:port`, `[v6]:port`, and a comma list whose first entry is
 // the main listener. A plugin builds its DaemonClient (`url` plus `webSocketFactory`) and its plain HTTP reads
 // (`daemonHttpGet`) from the one endpoint, so a form works for both or neither.
 //

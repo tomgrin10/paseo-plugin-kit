@@ -1,0 +1,1 @@
+- Every module keeps its comments and regex literals inside Latin1, so a plugin that vendors one keeps its whole server bundle one byte a character in memory (about 4 MB less in Follow-up).

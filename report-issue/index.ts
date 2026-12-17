@@ -18,10 +18,10 @@ import { ASSETS_REPO, ReportAuthError, ReportRefusedError, addComment, assetPath
  * context only while someone is reporting. Nothing is added to hooks, instructions or session start.
  *
  * Calls:
- *   1. { kind, summary }                → the procedure and the fields this kind needs.
- *   2. { kind, title, …fields }         → missing fields (refused), or the dry run: the exact issue, likely
+ *   1. { kind, summary }                -> the procedure and the fields this kind needs.
+ *   2. { kind, title, ...fields }         -> missing fields (refused), or the dry run: the exact issue, likely
  *                                          duplicates, what was redacted, screenshot consent, and a planId.
- *   3. { confirm: true, planId, screenshot_consent } → files it (or comments on comment_on) and returns the link;
+ *   3. { confirm: true, planId, screenshot_consent } -> files it (or comments on comment_on) and returns the link;
  *                                          without GitHub auth, a prefilled new-issue link and the markdown to paste.
  */
 export type ReportPluginConfig = {
@@ -154,7 +154,7 @@ type Plan = {
   comment: { number: number; url: string } | null;
   assetFolder: string;
   assetPaths: string[];
-  /** Same kind, title, fields and target → same fingerprint, across dry runs. Ends the filed body as a hidden marker. */
+  /** Same kind, title, fields and target -> same fingerprint, across dry runs. Ends the filed body as a hidden marker. */
   fingerprint: string;
 };
 
