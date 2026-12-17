@@ -11,7 +11,7 @@ export const KIND_WORD: Record<ReportKind, string> = { bug: "Bug", feature: "Ide
 export const WORKSPACE_TITLE_MAX = 60;
 
 /**
- * A report's new workspace: "<Kind>: <first words>", at most 60 characters, cut at a word with "…". The words are the
+ * A report's new workspace: "<Kind>: <first words>", at most 60 characters, cut at a word with "...". The words are the
  * first line's first sentence of what the developer typed, or of the error when they typed nothing. No AI call.
  */
 export function reportWorkspaceTitle(kind: ReportKind, text: string, error?: string | null): string {
