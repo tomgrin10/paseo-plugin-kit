@@ -258,6 +258,20 @@ composition and selection edits drop it until the field is empty), else from tab
 ЙЦУКЕН key positions (phones, paste). `layoutQueries(query, physical)` gives the raw variants. Follow-up and Switcher use
 it.
 
+### `workspace-search`: one ranking for every search over workspaces
+
+Follow-up's word matcher and ranking, so the same words find the same workspaces in the same order wherever they're
+typed. The plugin builds the documents (name, branch, PR, linked item, agent, project, ask); the module only matches and
+orders. Plain JavaScript with its types beside it. Vendor it with `paseo-kit vendor workspace-search shared/workspace-search`.
+
+```ts
+import { indexDocs, search, excerpt } from "./workspace-search/index.mjs";
+const index = indexDocs([{ key: "w1", title: "Webhook retries", group: "live", at: null, fields: [{ field: "name", text: "Webhook retries" }, { field: "pr", text: "#1402 Retry failed webhooks" }] }]);
+search(index, "#1402", { withLayouts }); // best first; `via` says where it matched when the title doesn't show it
+```
+
+`withLayouts` (from `layout-swap`) is optional. Send to Paseo uses it; the rules came from Follow-up's `shared/search.ts`.
+
 ## Releasing the kit
 
 1. Bump `version` in package.json, fold `changes/` into `release-notes/<version>.md` (New / Improved / Fixed), and merge to main.

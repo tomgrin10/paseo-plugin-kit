@@ -1,0 +1,1 @@
+- Plugins can vendor `workspace-search`: the word matching and ranking every search over workspaces uses, so the same words find the same workspaces in the same order in each plugin.
