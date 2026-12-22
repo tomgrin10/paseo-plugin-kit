@@ -272,6 +272,22 @@ search(index, "#1402", { withLayouts }); // best first; `via` says where it matc
 
 `withLayouts` (from `layout-swap`) is optional. Send to Paseo uses it; the rules came from Follow-up's `shared/search.ts`.
 
+### `slack-setup`: the pure parts of setting up a Slack app
+
+Slack's create link with the manifest filled in (`createAppUrl`), a name that fits Slack's limits without cutting an
+emoji or an accent (`ownedName`, `SLACK_LIMITS`), what was pasted (`readToken`), the app's own pages (`appPages`) and
+Slack's error codes in plain words (`explainSlackError`). Nothing here calls Slack, and no text it returns ever holds a
+token or a code it doesn't know. Each plugin keeps its manifest, screen, storage and Slack calls. Plain JavaScript with
+its types beside it. Vendor it with `paseo-kit vendor slack-setup shared/slack-setup`.
+
+```ts
+import { SLACK_LIMITS, appPages, createAppUrl, explainSlackError, ownedName, readToken } from "./slack-setup/index.mjs";
+const link = createAppUrl(manifest(ownedName("My Plugin", "alice", SLACK_LIMITS.appName)));
+const { kind, token, appId } = readToken(pasted); // "app" | "bot" | "user" | "config" | "unknown"
+appPages(appId).install; // the page with the bot token
+explainSlackError("missing_scope", "app"); // { problem, fix }
+```
+
 ## Releasing the kit
 
 1. Bump `version` in package.json, fold `changes/` into `release-notes/<version>.md` (New / Improved / Fixed), and merge to main.
