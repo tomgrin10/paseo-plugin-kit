@@ -1,0 +1,1 @@
+- Plugins can vendor `slack-setup`: Slack's one-click create link, names that fit, token recognition, the app's own pages and Slack's errors in plain words.
