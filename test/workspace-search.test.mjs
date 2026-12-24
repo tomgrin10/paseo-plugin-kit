@@ -61,6 +61,14 @@ test("excerpt keeps the match in view", () => {
   assert.equal(cut.text.slice(...cut.ranges[0]), "lantern");
 });
 
+test("excerpt keeps a match that ends on the last character of a text it doesn't cut", () => {
+  const text = "retry the lantern"; // 17 characters
+  const at = text.indexOf("lantern");
+  for (const max of [text.length, text.length + 1]) assert.deepEqual(excerpt(text, [[at, text.length]], max), { text, ranges: [[at, text.length]] }, `max ${max}`);
+  assert.deepEqual(excerpt(text, [], text.length), { text, ranges: [] });
+  assert.deepEqual(excerpt(text, [], text.length - 1), { text: "retry the lante\u2026", ranges: [] });
+});
+
 test("paseo-kit vendors workspace-search as plain JS with its types", async () => {
   const { expected } = await import("../vendor/vendor.mjs");
   assert.deepEqual([...expected("workspace-search").keys()], ["index.d.mts", "index.mjs"]);

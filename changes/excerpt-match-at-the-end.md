@@ -1,0 +1,1 @@
+- Workspace search: a match that ends on the last character of a text exactly as long as the space for it is highlighted.
