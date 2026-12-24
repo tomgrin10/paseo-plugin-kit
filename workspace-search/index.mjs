@@ -144,7 +144,8 @@ function merge(ranges) {
 
 /** A long field cut around its first match so the match stays visible, at most `max` characters plus the ellipses. */
 export function excerpt(text, ranges, max = 80, lead = 20) {
-  if (text.length <= max || !ranges.length) return { text: text.length <= max ? text : `${text.slice(0, max - 1)}…`, ranges: ranges.filter(r => r[1] <= max - 1) };
+  if (text.length <= max) return { text, ranges };
+  if (!ranges.length) return { text: `${text.slice(0, max - 1)}…`, ranges };
   // `lead`: the words kept before the match; a narrow row (a panel section) keeps fewer so the match stays on screen.
   let start = Math.max(0, Math.min(ranges[0][0] - lead, text.length - max));
   // Never cut into an id ("#143", "APP-139"): from the start when the match already fits, else at a word boundary.
