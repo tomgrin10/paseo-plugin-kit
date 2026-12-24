@@ -14,14 +14,14 @@ test("a word matches exactly, by prefix, with one typo or inside a word; numbers
   assert.equal(tokenMatch("rerty", "retry"), 0.55, "swapped neighbours");
   assert.equal(tokenMatch("etr", "retry"), 0.4);
   assert.equal(tokenMatch("et", "retry"), 0);
-  assert.equal(tokenMatch("1402", "1412"), 0);
-  assert.equal(tokenMatch("14", "1402"), 0.85);
+  assert.equal(tokenMatch("7002", "7012"), 0);
+  assert.equal(tokenMatch("70", "7002"), 0.85);
 });
 
 test("a workspace is found by every field, and the title outranks PR, branch and links, which outrank the rest", () => {
   const docs = [
     doc("ask", "Pine", [["ask", "Lantern copy"]]), doc("project", "Oak", [["project", "lantern"]]), doc("agent", "Elm", [["agent", "Lantern writer"]]),
-    doc("linked", "Ash", [["linked", "ACME-7 Lantern"]]), doc("branch", "Fir", [["branch", "fix/lantern"]]), doc("pr", "Yew", [["pr", "#1402 Lantern"]]),
+    doc("linked", "Ash", [["linked", "ACME-7 Lantern"]]), doc("branch", "Fir", [["branch", "fix/lantern"]]), doc("pr", "Yew", [["pr", "#7002 Lantern"]]),
     doc("name", "Lantern"),
   ];
   const hits = search(indexDocs(docs), "lantern", { now: NOW });
@@ -29,13 +29,13 @@ test("a workspace is found by every field, and the title outranks PR, branch and
   assert.deepEqual(new Set(hits.slice(1, 4).map(h => h.key)), new Set(["pr", "branch", "linked"]));
   assert.deepEqual(hits.slice(4).map(h => h.key), ["agent", "project", "ask"]);
   assert.equal(hits[0].via, null);
-  assert.deepEqual([hits.find(h => h.key === "pr").via.field, hits.find(h => h.key === "pr").via.text], ["pr", "#1402 Lantern"]);
+  assert.deepEqual([hits.find(h => h.key === "pr").via.field, hits.find(h => h.key === "pr").via.text], ["pr", "#7002 Lantern"]);
 });
 
 test("every word has to match, across fields, and a number finds its PR", () => {
-  const docs = [doc("a", "Webhook retries", [["pr", "#1402 Retry failed webhooks"]]), doc("b", "Webhook docs", [["pr", "#1412 Docs"]])];
-  assert.deepEqual(keys(docs, "webhook 1402"), ["a"]);
-  assert.deepEqual(keys(docs, "#1402"), ["a"]);
+  const docs = [doc("a", "Webhook retries", [["pr", "#7002 Retry failed webhooks"]]), doc("b", "Webhook docs", [["pr", "#7012 Docs"]])];
+  assert.deepEqual(keys(docs, "webhook 7002"), ["a"]);
+  assert.deepEqual(keys(docs, "#7002"), ["a"]);
   assert.deepEqual(keys(docs, "webhook"), ["b", "a"]);
   assert.deepEqual(keys(docs, "  "), []);
 });
