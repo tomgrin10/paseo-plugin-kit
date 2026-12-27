@@ -139,10 +139,10 @@ A plugin's own connection to the daemon, for every way Paseo can listen: host:po
 too. Vendor it with `paseo-kit vendor daemon-endpoint <dir>`.
 
 ```ts
-import { resolveEndpoint, findWebSocket, webSocketFactory, describeConnectFailure, failureLog, daemonHttpGet } from "./daemon-endpoint/index.mjs";
+import { resolveEndpoint, findWebSocket, daemonAccess, describeConnectFailure, failureLog, daemonHttpGet } from "./daemon-endpoint/index.mjs";
 const endpoint = resolveEndpoint(config.daemon?.listen, process.env, homedir()); // PASEO_DAEMON_URL wins
 const ws = findWebSocket(); // the `ws` package beside Paseo's client, or null
-const client = new DaemonClient({ url: endpoint.url, ...(ws ? { webSocketFactory: webSocketFactory(ws, endpoint) } : {}), /* … */ });
+const client = new DaemonClient({ ...daemonAccess(ws, { home: paseoHome, endpoint }), /* … */ }); // again for every connect
 const failures = failureLog(line => console.error(`[my-plugin] ${line}`));
 try { await client.connect(); failures.opened(); } catch (error) { failures.failed(describeConnectFailure(endpoint, error)); }
 const status = await daemonHttpGet(endpoint, "/api/status", 2000); // the same endpoint, socket included
@@ -153,6 +153,12 @@ Why each part: Node's built-in WebSocket (DaemonClient's default) refuses `ws+un
 `require.resolve` doesn't find the host's client, so `findWebSocket` resolves it from Paseo's plugin runner
 (`process.argv[1]`); pass more bases when the code runs elsewhere. `failureLog` keeps a reconnect loop to one line per
 cause. Follow-up and Send to Paseo use it.
+
+`daemonAccess` gets the plugin in, also on a Paseo with a password, in Paseo's own order: the owner socket that Paseo
+0.22+ names in its lock (no password there), else `PASEO_PASSWORD` or `PASEO_PASSWORD_FILE`, else the home's
+`local-credential` from before 0.22. The socket and the credential count only while the lock of that home names the
+address being dialled and its process runs, so neither reaches another program. Throws when `PASEO_PASSWORD_FILE` is
+needed and can't be read.
 
 ### `call-plugin`: talking to another plugin
 

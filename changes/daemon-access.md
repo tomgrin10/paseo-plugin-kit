@@ -1,0 +1,1 @@
+- `daemon-endpoint` has `daemonAccess`: a plugin's own connection also gets in on a Paseo with a password (the owner socket, a password from the environment, or the local credential).
