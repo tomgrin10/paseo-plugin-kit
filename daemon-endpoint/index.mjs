@@ -10,6 +10,10 @@
 import { createRequire } from "node:module";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
+import { readFileSync } from "node:fs";
+import { connect } from "node:net";
+import { uptime } from "node:os";
+import { join } from "node:path";
 
 export const DEFAULT_LISTEN = "127.0.0.1:6767";
 export const CLIENT_SPECIFIER = ["@getpaseo", "client", "internal", "daemon-client"].join("/");
@@ -99,6 +103,99 @@ export function webSocketFactory(WebSocket, endpoint) {
       ...(endpoint.socketPath ? { socketPath: endpoint.socketPath } : {}),
       maxPayload: 100 * 1024 * 1024,
     });
+}
+
+// How a plugin gets in: Paseo's own order, for a host with a password as for one without.
+//
+// 1. The owner socket. Paseo 0.22+ opens one for the user it runs as and names it in its lock (`paseo.pid`). It asks for
+//    nothing there. With `daemon.auth.password` set, TCP takes only the password.
+// 2. A password the environment names: `PASEO_PASSWORD`, else the file at `PASEO_PASSWORD_FILE`.
+// 3. The home's `local-credential`, which Paseo wrote before 0.22 and rewrites at every start.
+//
+// 1 and 3 count only while the lock says that this home's daemon listens at the very address being dialled, so a
+// credential never goes to another program on the same port, and a lock left behind redirects nobody.
+
+/** What a numeric bind covers within its own family. A hostname, or the other family, may reach another listener. */
+const COVERS = { "0.0.0.0": ["127.0.0.1"], "[::]": ["[::1]"] };
+const NUMERIC = /^(\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:.]+\])$/;
+function tcpTarget(endpoint) {
+  try {
+    const { protocol, hostname, port } = new URL(endpoint.url);
+    return protocol === "ws:" && NUMERIC.test(hostname) ? { host: hostname, port: port || "80" } : null;
+  } catch { return null; }
+}
+function covers(listen, dialled) {
+  const path = listen.startsWith("unix://") ? listen.slice("unix://".length) : listen;
+  if (path.startsWith("/") || dialled.socketPath) return path.startsWith("/") && dialledPath(dialled) === path;
+  // The lock writes TCP as host:port. A bare word there is a relative socket's name, never a port.
+  if (!listen.includes(":")) return false;
+  const bound = tcpTarget(endpointFromListen(listen)), to = tcpTarget(dialled);
+  return Boolean(bound && to && bound.port === to.port && (bound.host === to.host || COVERS[bound.host]?.includes(to.host)));
+}
+/** The path `ws` really dials for a socket endpoint: it reads the URL again and cuts it at a colon. */
+function dialledPath(endpoint) {
+  if (!endpoint.socketPath) return null;
+  try { const url = new URL(`ws+unix://${endpoint.socketPath}:/ws`); return (url.pathname + url.search).split(":")[0]; } catch { return null; }
+}
+
+const json = path => { try { const v = JSON.parse(readFileSync(path, "utf8")); return v && typeof v === "object" ? v : null; } catch { return null; } };
+const optional = (value, type) => value === undefined || typeof value === type;
+/** The home's lock, only while it names the address being dialled. */
+function lockFor(home, endpoint) {
+  const lock = json(join(home, "paseo.pid"));
+  return lock && typeof lock.listen === "string" && lock.listen.trim() && covers(lock.listen, endpoint) ? lock : null;
+}
+/** Paseo's isStampedProcessRunning: written during this boot, and its process is there. */
+function stampedRunning({ pid, bootId, startedAt }) {
+  if (!Number.isInteger(pid) || pid <= 0) return false; // 0 and below would ask about a process group
+  let boot = null;
+  try { boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim() || null; } catch { /* not Linux */ }
+  if (typeof bootId === "string" && bootId && boot) { if (bootId !== boot) return false; }
+  else if (!(Date.parse(startedAt) >= Date.now() - uptime() * 1000 - 5000)) return false;
+  try { process.kill(pid, 0); return true; } catch (error) { return error?.code === "EPERM"; }
+}
+/** Paseo's parsePidLockInfo and isPidLockOwnerRunning: a lock of another shape, another boot or a gone process counts for nothing. */
+function lockRunning(lock) {
+  return typeof lock.startedAt === "string" && typeof lock.hostname === "string" && Number.isFinite(lock.uid)
+    && optional(lock.bootId, "string") && optional(lock.ownerEndpoint, "string") && (optional(lock.serverId, "string") || lock.serverId === null)
+    && optional(lock.desktopManaged, "boolean") && [undefined, true].includes(lock.heartbeat) && stampedRunning(lock);
+}
+/** Paseo's withWorkerOwnerEndpoint: after an update in place an older supervisor's lock names no socket, so its 0.22 worker does. */
+function workerOwnerEndpoint(home, lock) {
+  if (typeof lock.serverId !== "string" || !lock.serverId) return null;
+  const record = json(join(home, "worker-owner-endpoint.json"));
+  return record && typeof record.startedAt === "string" && optional(record.bootId, "string") && record.supervisorPid === lock.pid && record.serverId === lock.serverId && stampedRunning(record) ? record.ownerEndpoint : null;
+}
+
+/** The owner socket or pipe of the daemon at `endpoint`, taken literally, or null. */
+export function ownerEndpointFor(home, endpoint) {
+  const lock = lockFor(home, endpoint);
+  if (!lock || !lockRunning(lock)) return null;
+  const owner = lock.ownerEndpoint || workerOwnerEndpoint(home, lock);
+  return typeof owner === "string" && (owner.startsWith("/") || owner.startsWith("\\\\.\\pipe\\")) ? owner : null;
+}
+/** The home's `local-credential` for the daemon at `endpoint`, or null. */
+export function localCredentialFor(home, endpoint) {
+  if (!lockFor(home, endpoint)) return null;
+  try { const token = readFileSync(join(home, "local-credential"), "utf8").trim(); return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null; } catch { return null; }
+}
+/** The password the environment names, or null. Throws when `PASEO_PASSWORD_FILE` can't be read. */
+export function daemonPassword(env = process.env) {
+  if (env.PASEO_PASSWORD) return env.PASEO_PASSWORD;
+  return (env.PASEO_PASSWORD_FILE && readFileSync(env.PASEO_PASSWORD_FILE, "utf8").trim()) || null;
+}
+
+/**
+ * What a DaemonClient needs to get in at `endpoint`, ready to spread into its options: `url`, `webSocketFactory`, and the
+ * password or local credential where one is needed. Ask again for every connect: Paseo's socket and token change when it
+ * restarts. `WebSocket` is `findWebSocket()`'s; without it only TCP works, and never the owner socket.
+ */
+export function daemonAccess(WebSocket, { home, endpoint, env = process.env }) {
+  const owner = WebSocket ? ownerEndpointFor(home, endpoint) : null;
+  // The path as it is, as Paseo's own client dials it: in a ws+unix URL a space, a colon or a pipe's name would change it.
+  if (owner) return { url: "ws://localhost/ws", webSocketFactory: (_url, options) => new WebSocket("ws://localhost/ws", options?.protocols, { headers: options?.headers, createConnection: () => connect(owner), maxPayload: 100 * 1024 * 1024 }) };
+  const password = daemonPassword(env);
+  return { url: endpoint.url, ...(WebSocket ? { webSocketFactory: webSocketFactory(WebSocket, endpoint) } : {}), ...(password ? { password } : { localCredential: () => localCredentialFor(home, endpoint) ?? undefined }) };
 }
 
 /** A failed connect as one line: where (no credentials) and the client's own reason. */
