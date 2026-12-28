@@ -274,15 +274,17 @@ search(index, "#1402", { withLayouts }); // best first; `via` says where it matc
 
 ### `slack-setup`: the pure parts of setting up a Slack app
 
-Slack's create link with the manifest filled in (`createAppUrl`), a name that fits Slack's limits without cutting an
-emoji or an accent (`ownedName`, `SLACK_LIMITS`), what was pasted (`readToken`), the app's own pages (`appPages`) and
-Slack's error codes in plain words (`explainSlackError`). Nothing here calls Slack, and no text it returns ever holds a
-token or a code it doesn't know. Each plugin keeps its manifest, screen, storage and Slack calls. Plain JavaScript with
-its types beside it. Vendor it with `paseo-kit vendor slack-setup shared/slack-setup`.
+Slack's create link with the manifest filled in (`createAppUrl`), the app's name with its owner's in brackets, in the
+characters and the length Slack takes (`ownedName`, `slackName`, `SLACK_LIMITS`), the line that says so when that isn't
+what was typed (`nameNote`), what to ask before an app is made without a name (`noNameAsk`), what was pasted
+(`readToken`), the app's own pages (`appPages`) and Slack's error codes in plain words (`explainSlackError`). Nothing
+here calls Slack, and no text it returns ever holds a token or a code it doesn't know. Each plugin keeps its manifest,
+screen, storage and Slack calls. Plain JavaScript with its types beside it.
+Vendor it with `paseo-kit vendor slack-setup shared/slack-setup`.
 
 ```ts
 import { SLACK_LIMITS, appPages, createAppUrl, explainSlackError, ownedName, readToken } from "./slack-setup/index.mjs";
-const link = createAppUrl(manifest(ownedName("My Plugin", "alice", SLACK_LIMITS.appName)));
+const link = createAppUrl(manifest(ownedName("My Plugin", "alice", SLACK_LIMITS.appName))); // "My Plugin (alice)"
 const { kind, token, appId } = readToken(pasted); // "app" | "bot" | "user" | "config" | "unknown"
 appPages(appId).install; // the page with the bot token
 explainSlackError("missing_scope", "app"); // { problem, fix }

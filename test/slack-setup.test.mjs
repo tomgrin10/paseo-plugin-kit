@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appPages, characters, cleanName, createAppUrl, explainSlackError, ownedName, readToken, SLACK_LIMITS } from "../slack-setup/index.mjs";
+import { appPages, cleanName, createAppUrl, explainSlackError, nameNote, noNameAsk, ownedName, readToken, SLACK_LIMITS, slackName } from "../slack-setup/index.mjs";
 
 const ODD = ["alice", "", `"Al" & O'Neil #1 + <b> 50% (x) \\ /?=`, "נועה", "山田 Žofie", "🦊👩‍👩‍👧‍👦", "a ".repeat(200)];
 
@@ -16,24 +16,48 @@ test("createAppUrl: the manifest parses back exactly, whatever is in it", () => 
   }
 });
 
-test("ownedName: tidied, within the limit, and no name means just the product", () => {
-  assert.equal(ownedName("Acme", " alice \n smith ", 80), "Acme · alice smith");
+/** What Slack is known to take: its own username letters, the space, and the brackets around the name. */
+const TAKES = /^[A-Za-z0-9 ._()-]+$/;
+
+test("ownedName: the name in brackets, and no name means just the product", () => {
+  assert.equal(ownedName("Acme", " alice \n smith ", 80), "Acme (alice smith)");
   for (const none of [null, undefined, "", " \n\t "]) assert.equal(ownedName("Acme", none, 35), "Acme");
-  assert.equal(ownedName("Acme", "al\ud83dice", 35), "Acme · alice", "a broken half is dropped, so the link can be built");
-  assert.equal(ownedName("Acme", "ali\u202ece", 35), "Acme · alice");
-  for (const name of ODD) for (const limit of Object.values(SLACK_LIMITS)) assert.ok(ownedName("Acme Notes", name, limit).length <= limit);
+  assert.equal(ownedName("Acme", "al\ud83dice", 35), "Acme (alice)", "a broken half is dropped");
+  assert.equal(ownedName("Acme", "ali\u202ece", 35), "Acme (alice)");
 });
 
-test("ownedName: an emoji or an accented letter is never cut in half, with and without Intl.Segmenter", () => {
-  const whole = ["👩‍👩‍👧‍👦", "👍🏽", "🇫🇷", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "❤️", "é", "x̂̃", "🦊"];
-  for (const ch of whole) {
-    for (const Segmenter of [Intl.Segmenter, null]) assert.deepEqual(characters(`a${ch}${ch}b`, Segmenter), ["a", ch, ch, "b"], ch);
-    for (let limit = 7; limit < 40; limit++) {
-      const cut = ownedName("Acme", ch.repeat(12), limit);
-      const kept = cut === "Acme" ? "" : cut.slice("Acme · ".length);
-      assert.equal(kept, ch.normalize("NFC").repeat(kept.length / ch.normalize("NFC").length), `${ch} at ${limit}`);
-    }
+test("ownedName: only what Slack takes is left of a name (it refused 'Paseo \u00b7 name' on 2026-12-28)", () => {
+  for (const [typed, left] of [
+    ["al\u00b7ice", "al ice"], ["\u00b7", ""], ["alice \ud83e\udd8a", "alice"], ["\ud83e\udd8a", ""], ["\u05e0\u05d5\u05e2\u05d4", ""], ["\u05e0\u05d5\u05e2\u05d4 Noa", "Noa"], ["\uace0\ub3c4\ub9ac", ""],
+    ["\u017dofie", "Zofie"], ["Jos\u00e9", "Jose"], ["S\u00f8ren \u0141uk", "Soren Luk"], ["Stra\u00dfe", "Strasse"], ["O'Neil", "ONeil"], ["O\u2019Neil", "ONeil"], ["Dana (she)", "Dana she"], ["Al/Bo", "Al Bo"],
+    ["J. R. R", "J. R. R"], ["mary-jane_2", "mary-jane_2"], ["...", ""], ["()", ""],
+  ]) {
+    assert.equal(slackName(typed), left, typed);
+    assert.equal(ownedName("Acme", typed, 35), left ? `Acme (${left})` : "Acme", typed);
   }
+  for (const product of ["Acme", "Acme Notes"]) for (const name of ODD) for (const limit of Object.values(SLACK_LIMITS)) assert.match(ownedName(product, name, limit), TAKES);
+});
+
+test("ownedName: cut inside the name, so the bracket always closes", () => {
+  for (const product of ["Acme", "Acme for everyone"]) for (const name of ["a".repeat(90), "ab ".repeat(40), "Wilhelmina Alexandra"]) for (let limit = product.length; limit <= 80; limit++) {
+    const out = ownedName(product, name, limit);
+    assert.ok(out.length <= limit, `${out} at ${limit}`);
+    if (out !== product) assert.match(out, /^[A-Za-z ]+ \(\S(.*\S)?\)$/, out);
+  }
+  assert.equal(ownedName("Acme", "a".repeat(90), 24), `Acme (${"a".repeat(17)})`, "all the room is used");
+});
+
+test("nameNote: says what the app will be called when that isn't what was typed", () => {
+  for (const same of ["alice", " alice  smith ", "", null]) assert.equal(nameNote("Acme", same), null);
+  assert.equal(nameNote("Acme", "Jos\u00e9"), "In Slack it will be called Acme (Jose).");
+  assert.match(nameNote("Acme", "a".repeat(90)), /^In Slack it will be called Acme \(a+\)\.$/);
+  assert.equal(nameNote("Acme", "\u05e0\u05d5\u05e2\u05d4"), "Slack only takes names in English letters, so the app would be called just Acme.");
+});
+
+test("noNameAsk: names the product and gives both ways on", () => {
+  const ask = noNameAsk("Acme");
+  assert.match(ask.why, /called just "Acme" look the same/);
+  for (const words of Object.values(ask)) assert.ok(words);
   assert.equal(cleanName("e\u0301"), "\u00e9", "composed, so the accent is one character");
 });
 
