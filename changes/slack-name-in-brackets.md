@@ -1,0 +1,1 @@
+- `slack-setup` names an app "Product (name)" with only the characters Slack takes: it refused the manifest over a middle dot, and does the same for names in other alphabets. New `slackName`, `nameNote` (what the app will be called when that isn't what was typed) and `noNameAsk` (the words to ask before an app is made without a name). `characters` is gone.
