@@ -183,6 +183,11 @@ else keepOwnSurface();                                           // unknown: "ti
 
 - **"Couldn't ask" is never "has nothing".** `unknown` means the question didn't get an answer. Keep your own behavior
   and never show "none" for it.
+- **After `timeout` or `unreachable` the call may have happened.** The plugin can have done the work before it stopped,
+  or finish it after the wait ended. Before you repeat a call that changes something, make sure a second one does no
+  harm. A plugin that stopped or whose process ended mid-call, and a closed connection, are `unreachable`.
+- **`absent` needs Paseo's own whole sentence about the plugin and method you called.** Anything else is `unknown`.
+  `error` is the called plugin's own refusal or failure, whatever words it uses.
 - **Every plugin works without the other.** `absent` and `unknown` both fall back to what the plugin does alone.
 - `absent` is remembered for 30 s (per plugin, or per method when it's too old), so a frequent caller doesn't keep
   probing; `unknown` is never remembered. The kit holds no connection: pass the client you already keep.

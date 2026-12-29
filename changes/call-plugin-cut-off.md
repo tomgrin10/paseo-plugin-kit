@@ -1,0 +1,3 @@
+- `call-plugin`: a call cut off midway (the plugin stopped, exited or timed out, the connection closed) is `unreachable` or `timeout`, no longer `error`. The call may have run. No `isConnected` needed for it.
+- `call-plugin`: `absent` only on Paseo's own sentence about the plugin and method called. A plugin's own error with such words was `absent` for 30 s and is now `error`.
+- `call-plugin`: `classifyPluginError` takes the called plugin and method second: `(error, { pluginId, method }, connected)`.
