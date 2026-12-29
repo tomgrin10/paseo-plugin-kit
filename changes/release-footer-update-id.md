@@ -1,0 +1,1 @@
+- Release pages now name the right update command: `paseo plugin update <plugin id>`. They used the npm package name, which Paseo does not know.
