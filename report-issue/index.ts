@@ -40,6 +40,9 @@ export type ReportPluginConfig = {
   /**
    * What to redact: repository names and titles the plugin knows. Hostname and home are added here. Throw when they
    * can't be read: then nothing is planned, filed or linked (invariant `no-report-without-the-names-to-hide`).
+   * Names of workspaces or agents: read them with a client of your own that declares the capability
+   * `projectless_workspaces`, every page. `context.paseo` leaves out "No project" workspaces and their agents (Paseo
+   * 0.22+), and `list()` gives at most 200 at a time.
    */
   redaction?: () => Promise<RedactionContext>;
   /**
