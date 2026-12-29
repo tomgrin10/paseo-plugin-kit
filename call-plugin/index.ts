@@ -41,43 +41,42 @@ export class PluginUnreachableError extends Error {
 const DEFAULT_TIMEOUT_MS = 2_000;
 const DEFAULT_ABSENT_TTL_MS = 30_000;
 
-/** Paseo's answers when no plugin runs under the id (0.15+: "Plugin is not available: <id>"). */
-const NOT_INSTALLED = /plugin (?:is )?not (?:available|installed|configured)|unknown plugin/i;
-/** Paseo's answer when the plugin runs but has no such RPC (an older version): "Plugin <id> does not contribute RPC <m>". */
-const NO_METHOD = /does not contribute RPC|unknown (?:rpc|method)/i;
-
-/** Paseo's answers when a call was cut off: the plugin stopped or its process ended, or Paseo gave up waiting for it. */
-const CUT_OFF = /^(Plugin stopped|Plugin process exited|Plugin RPC timed out): (\S+)$/;
-
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/**
- * Why Paseo cut the call off, or null when it didn't. Only Paseo's whole sentence counts, so a plugin's own error that
- * mentions one stays its error. With `called`, it must also be about that plugin and method, not one it called itself.
- */
-function cutOff(message: string, called?: { pluginId: string; method: string }): "timeout" | "unreachable" | null {
-  // The daemon puts "Request failed: " before it, and Paseo's client up to 0.22 the request after it.
-  const sentence = message.replace(/^Request failed: /, "").replace(/ requestType=\S+(?: code=\S+)?$/, "");
-  const [, what, whom] = CUT_OFF.exec(sentence) ?? [];
-  if (!what) return null;
-  const timedOut = what === "Plugin RPC timed out";
-  if (called && whom !== (timedOut ? `${called.pluginId}.${called.method}` : called.pluginId)) return null;
-  return timedOut ? "timeout" : "unreachable";
+/** The call a failure is about. */
+export interface CalledPlugin {
+  pluginId: string;
+  method: string;
 }
 
 /**
- * Sorts a failed call into absent or unknown. Exported for plugins that make the call themselves; those pass `called`
- * too, so that a sentence about a plugin the called one asked isn't taken for an answer about the called one.
+ * Paseo's own sentences about one call, the same since 0.14. Only a whole sentence about the plugin and method that were
+ * called counts: a plugin's own error that mentions such words, or one about a plugin it called itself, is its error.
  */
-export function classifyPluginError(error: unknown, connected = true, called?: { pluginId: string; method: string }): PluginCallResult<never> {
+function paseoAnswer(message: string, { pluginId, method }: CalledPlugin): "not-installed" | "no-method" | "timeout" | "unreachable" | null {
+  // The daemon puts "Request failed: " before it, and Paseo's client before 0.23 the request after it.
+  switch (message.replace(/^Request failed: /, "").replace(/ requestType=\S+(?: code=\S+)?$/, "")) {
+    case `Plugin is not available: ${pluginId}`: return "not-installed";
+    case `Plugin ${pluginId} does not contribute RPC ${method}`: return "no-method";
+    case `Plugin stopped: ${pluginId}`:
+    case `Plugin process exited: ${pluginId}`: return "unreachable";
+    case `Plugin RPC timed out: ${pluginId}.${method}`:
+    case `Plugin RPC timed out: ${pluginId}.invoke`: return "timeout"; // before 0.20
+    default: return null;
+  }
+}
+
+/** Sorts a failed call into absent or unknown. Exported for plugins that make the call themselves. */
+export function classifyPluginError(error: unknown, called: CalledPlugin, connected = true): PluginCallResult<never> {
   const message = messageOf(error);
-  if ((error as { code?: unknown } | null)?.code === "plugin_unreachable") return { status: "unknown", reason: "unreachable", message };
-  const cut = cutOff(message, called);
-  if (cut) return { status: "unknown", reason: cut, message };
-  if (NOT_INSTALLED.test(message)) return { status: "absent", reason: "not-installed" };
-  if (NO_METHOD.test(message)) return { status: "absent", reason: "no-method" };
-  if (!connected) return { status: "unknown", reason: "unreachable", message };
-  return { status: "unknown", reason: "error", message };
+  const code = (error as { code?: unknown } | null)?.code;
+  // Paseo's client gives a lost connection a code, but only a sentence when it was closed on purpose. The daemon's
+  // "Request failed: " before that sentence would make it the called plugin's own connection, so it isn't taken off.
+  if (code === "plugin_unreachable" || code === "DAEMON_CONNECTION_LOST" || message === "Daemon client closed") return { status: "unknown", reason: "unreachable", message };
+  if (code === "DAEMON_REQUEST_TIMEOUT") return { status: "unknown", reason: "timeout", message };
+  const answer = paseoAnswer(message, called);
+  if (answer === "not-installed" || answer === "no-method") return { status: "absent", reason: answer };
+  return { status: "unknown", reason: answer ?? (connected ? "error" : "unreachable"), message };
 }
 
 /**
@@ -113,7 +112,7 @@ export function pluginCaller(invoke: InvokePluginRpc, options: PluginCallerOptio
       return { status: "ok", value: value as T };
     } catch (error) {
       if ((error as { code?: unknown } | null)?.code === "plugin_call_timeout") return { status: "unknown", reason: "timeout", message: messageOf(error) };
-      const result = classifyPluginError(error, options.isConnected ? options.isConnected() : true, { pluginId, method });
+      const result = classifyPluginError(error, { pluginId, method }, options.isConnected ? options.isConnected() : true);
       if (result.status === "absent" && ttl > 0) {
         absentUntil.set(result.reason === "not-installed" ? pluginId : `${pluginId}\u0000${method}`, { until: now() + ttl, result });
       }
