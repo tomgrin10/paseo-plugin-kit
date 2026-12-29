@@ -1,0 +1,1 @@
+- slack-setup: says to copy the bot token from Install App, where Slack shows it right after installing.
