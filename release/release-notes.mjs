@@ -69,19 +69,19 @@ export const renderChanges = prs => {
   return used.map(g => `### ${g}\n\n${by[g].map(t => `- ${t}`).join("\n")}`).join("\n\n");
 };
 
-export const installBlock = ({ pkg, version, minPaseo, prerelease, stable }) => {
+export const installBlock = ({ pkg, id, version, minPaseo, prerelease, stable }) => {
   const cmd = prerelease ? `paseo plugin install npm:${pkg}@${version}` : `paseo plugin install ${pkg}`;
   const lines = ["## Install", "", "```", cmd, "```", ""];
   if (prerelease) lines.push(`A beta: npm's \`beta\` dist-tag, never \`latest\`.${stable ? ` The stable release stays ${stable}.` : ""}`);
-  else lines.push(`Already installed: \`paseo plugin update ${pkg}\`.`);
+  else lines.push(`Already installed: \`paseo plugin update ${id}\`.`);
   if (minPaseo) lines.push(`Needs Paseo ${minPaseo.replace(/^>=/, "")} or newer.`);
   return lines.join("\n");
 };
 
-export const render = ({ tag, pkg, minPaseo, stable, changes, curated }) => {
+export const render = ({ tag, pkg, id, minPaseo, stable, changes, curated }) => {
   const version = tag.replace(/^v/, "");
   const head = curated ? curated.trim() : `## What's new in ${version}\n\n${changes}`;
-  return `${head}\n\n${installBlock({ pkg, version, minPaseo, prerelease: parseVersion(tag).pre !== null, stable })}\n`;
+  return `${head}\n\n${installBlock({ pkg, id, version, minPaseo, prerelease: parseVersion(tag).pre !== null, stable })}\n`;
 };
 
 const sh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -122,10 +122,10 @@ export const main = (args = process.argv.slice(2)) => {
   }
   if (check) return;
   const pkg = readJson(`${dir}/package.json`).name;
-  const minPaseo = readJson(`${dir}/paseo-plugin.json`).requirements?.paseo;
+  const { id, requirements } = readJson(`${dir}/paseo-plugin.json`), minPaseo = requirements?.paseo;
   let stable = "";
   if (kind === "beta") { try { stable = sh("npm", ["view", pkg, "dist-tags.latest", "--registry", "https://registry.npmjs.org"]); } catch {} }
-  process.stdout.write(render({ tag, pkg, minPaseo, stable, changes: kind === "beta" ? renderChanges(mergedPrs(tag)) : "", curated: kind === "curated" ? readFileSync(file, "utf8") : "" }));
+  process.stdout.write(render({ tag, pkg, id, minPaseo, stable, changes: kind === "beta" ? renderChanges(mergedPrs(tag)) : "", curated: kind === "curated" ? readFileSync(file, "utf8") : "" }));
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

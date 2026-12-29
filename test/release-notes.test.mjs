@@ -44,8 +44,9 @@ test("the body ends with the install block for the channel", () => {
   assert.match(beta, /paseo plugin install npm:paseo-vitals@1\.1\.0-beta\.0/);
   assert.match(beta, /stable release stays 1\.0\.0/);
   assert.match(beta, /Needs Paseo 0\.14\.0 or newer\.\n$/);
-  const stable = render({ tag: "v2.0.0", pkg: "p", minPaseo: ">=0.15.0", curated: "Summary.\n\n### New\n\n- A\n" });
-  assert.match(stable, /^Summary\.\n\n### New\n\n- A\n\n## Install\n\n```\npaseo plugin install p\n```/);
+  const stable = render({ tag: "v2.0.0", pkg: "paseo-p", id: "p", minPaseo: ">=0.15.0", curated: "Summary.\n\n### New\n\n- A\n" });
+  assert.match(stable, /^Summary\.\n\n### New\n\n- A\n\n## Install\n\n```\npaseo plugin install paseo-p\n```/);
+  assert.match(stable, /Already installed: `paseo plugin update p`\./, "Paseo updates by the plugin's id, not by its npm name");
   assert.doesNotMatch(stable, /beta/);
 });
 
