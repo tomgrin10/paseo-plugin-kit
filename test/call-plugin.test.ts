@@ -55,3 +55,46 @@ test("classifyPluginError sorts errors a plugin makes itself", () => {
   assert.deepEqual(classifyPluginError(noRpc("x", "y")), { status: "absent", reason: "no-method" });
   assert.equal(classifyPluginError(new Error("nope"), false).status, "unknown");
 });
+
+// Paseo's own sentences when a call was cut off, as its client throws them: 0.23 the sentence alone, 0.22 with the
+// request after it.
+const asPaseoSays = (sentence: string) => [`Request failed: ${sentence}`, `Request failed: ${sentence} requestType=plugin.rpc.invoke.request code=handler_error`, sentence];
+const cutOff = [
+  ["Plugin stopped: other", "unreachable"],
+  ["Plugin process exited: other", "unreachable"],
+  ["Plugin RPC timed out: other.other.save", "timeout"],
+] as const;
+
+for (const [sentence, reason] of cutOff) {
+  test(`"${sentence}" is unknown (${reason}), not the plugin's own refusal, and is asked again`, async () => {
+    for (const message of asPaseoSays(sentence)) {
+      let calls = 0;
+      const call = pluginCaller(async () => { calls++; throw new Error(message); }, { isConnected: () => true });
+      assert.deepEqual(await call("other", "other.save", {}), { status: "unknown", reason, message });
+      await call("other", "other.save", {});
+      assert.equal(calls, 2, "never remembered as absent");
+      assert.deepEqual(classifyPluginError(new Error(message)), { status: "unknown", reason, message });
+    }
+  });
+}
+
+test("a plugin's own error that mentions one of those sentences stays its error", async () => {
+  for (const [sentence] of cutOff) {
+    for (const said of [`Not saved. ${sentence}`, `Request failed: ${sentence}`, `${sentence}, so nothing was saved`]) {
+      for (const message of [`Request failed: ${said}`, `Request failed: ${said} requestType=plugin.rpc.invoke.request code=handler_error`]) {
+        const result = await pluginCaller(async () => { throw new Error(message); })("other", "other.save", {});
+        assert.deepEqual(result, { status: "unknown", reason: "error", message });
+        assert.deepEqual(classifyPluginError(new Error(message)), { status: "unknown", reason: "error", message });
+      }
+    }
+  }
+});
+
+test("a sentence about another plugin, or another method, is the called plugin's own error", async () => {
+  for (const sentence of ["Plugin stopped: third", "Plugin process exited: third", "Plugin RPC timed out: third.third.save", "Plugin RPC timed out: other.other.read"]) {
+    for (const message of asPaseoSays(sentence)) {
+      const result = await pluginCaller(async () => { throw new Error(message); })("other", "other.save", {});
+      assert.deepEqual(result, { status: "unknown", reason: "error", message });
+    }
+  }
+});

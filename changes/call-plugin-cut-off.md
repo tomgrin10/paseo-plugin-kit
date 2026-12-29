@@ -1,0 +1,1 @@
+- `call-plugin`: a plugin that stops, exits or times out in the middle of a call is `unreachable` or `timeout`, no longer `error`, which is now only the plugin's own failure. After those two the call may have run.

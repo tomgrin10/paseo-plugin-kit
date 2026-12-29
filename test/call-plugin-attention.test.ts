@@ -4,13 +4,15 @@ import assert from "node:assert/strict";
 import { pluginCaller, type CallPlugin, type InvokePluginRpc } from "../call-plugin/index.ts";
 import { AttentionReporter, type AttentionItem } from "../call-plugin/attention.ts";
 
-type Kind = "present" | "absent" | "too-old" | "slow" | "broken";
+type Kind = "present" | "absent" | "too-old" | "slow" | "broken" | "stopped" | "timed-out";
 const followUp = (kind: Kind, sent: unknown[] = []): InvokePluginRpc => async (plugin, method, input) => {
   sent.push(input);
   if (kind === "absent") throw new Error(`Plugin is not available: ${plugin}`);
   if (kind === "too-old") throw new Error(`Plugin ${plugin} does not contribute RPC ${method}`);
   if (kind === "slow") return new Promise(resolve => setTimeout(() => resolve({ accepted: 0 }), 300));
   if (kind === "broken") throw new Error("Follow-up failed");
+  if (kind === "stopped") throw new Error(`Request failed: Plugin stopped: ${plugin}`);
+  if (kind === "timed-out") throw new Error(`Request failed: Plugin RPC timed out: ${plugin}.${method}`);
   return { accepted: (input as { items: unknown[] }).items.length, expiresAt: "2026-01-01T00:15:00Z" };
 };
 const item = (key: string): AttentionItem => ({ key, title: "Needs a look", severity: "warning" });
@@ -55,7 +57,7 @@ test("hold stops the resends without clearing; the next update sends again", asy
   r.stop();
 });
 
-for (const kind of ["absent", "too-old", "slow", "broken"] as const) {
+for (const kind of ["absent", "too-old", "slow", "broken", "stopped", "timed-out"] as const) {
   test(`${kind}: nothing is taken`, async () => {
     const call: CallPlugin = (id, m, input) => pluginCaller(followUp(kind))(id, m, input, { timeoutMs: 20 });
     const r = new AttentionReporter({ source: "example", call, setTimer: () => ({ cancel() {} }) });
