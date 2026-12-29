@@ -78,6 +78,9 @@ const reporter = new Reporter({ name: "My Plugin", repo: "example/app", toolName
 await reporter.run(callerAgentId, toolInput); // the caller comes from the host, never from the arguments
 ```
 
+`redaction` throws when it can't read the names: the report then stops with why, and there is no plan, issue or link.
+Never answer an empty list instead. Leave the hook out when the plugin has no names to hide.
+
 Optional: `subject: { param: "workspace_id", read: id => … }` lets a report be about one of the plugin's things. The
 agent passes the id, gets `local` (the plugin's view, never filed) to diagnose with, and the issue gets only `section`
 (structural rows: states, counts, codes). The same report files once: a confirm whose answer was lost finds the issue
