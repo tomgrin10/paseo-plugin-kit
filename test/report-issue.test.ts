@@ -386,3 +386,52 @@ test("a-report-files-once: comment_on is covered the same way", async () => {
     assert.equal(gh.posts(`repos/${REPO}/issues/131/comments`), 2);
   } finally { await s.close(); await t.close(); }
 });
+
+/*
+ * no-report-without-the-names-to-hide: a plugin that can't say which names to hide gets no plan, no issue and no link.
+ * No `redaction` hook at all means the plugin has none to hide.
+ */
+const NO_NAMES = /couldn't read which names to hide, so nothing was filed: the saved list is unreadable$/;
+const unreadable = async () => { throw new Error("the saved list is\n unreadable."); };
+
+test("no-report-without-the-names-to-hide: the dry run refuses in one line, posts nothing and leaves no plan to confirm", async () => {
+  for (const redaction of [unreadable, (() => { throw new Error("the saved list is unreadable"); }) as typeof unreadable]) for (const noAuth of [false, true]) {
+    const gh = memoryGithub(); const s = await setup(gh, { redaction, noAuth });
+    try {
+      for (const input of [bug, withFields({ allow_names: ["acme/billing"] }), withFields({ comment_on: 7 })]) await assert.rejects(s.reporter.run("agent-1", input), NO_NAMES);
+      assert.deepEqual(gh.log, [], "GitHub isn't asked anything");
+      assert.equal((s.reporter as unknown as { plans: Map<string, unknown> }).plans.size, 0);
+      await assert.rejects(s.reporter.run("agent-1", { confirm: true, planId: "p-1" }), /expired or was already used/);
+    } finally { await s.close(); }
+  }
+});
+
+test("no-report-without-the-names-to-hide: a hook that answers nothing is no answer, and the next good read reports again", async () => {
+  const gh = memoryGithub(); let names: unknown = undefined;
+  const s = await setup(gh, { redaction: async () => names as never });
+  try {
+    await assert.rejects(s.reporter.run("agent-1", bug), /couldn't read which names to hide, so nothing was filed: no answer$/);
+    names = { privateRepos: ["acme/billing"] };
+    const dry = await s.reporter.run("agent-1", bug);
+    // The plan holds the text as it was shown, with the names already replaced: a later failed read changes nothing in it.
+    names = undefined;
+    assert.equal((await s.reporter.run("agent-1", { confirm: true, planId: dry.planId })).filed, true);
+    assert.equal(gh.created.length, 1); assert.ok(!gh.created[0].body.includes("acme/billing"));
+  } finally { await s.close(); }
+});
+
+test("no-report-without-the-names-to-hide: no link either; a plugin with no hook has nothing to hide", async () => {
+  const base = { name: "Follow-up", repo: REPO, diagnostics: async () => ({ sections: [] }) };
+  await assert.rejects(manualIssueLink({ ...base, redaction: unreadable }, "bug", "acme/billing breaks on Send"), NO_NAMES);
+  assert.match((await manualIssueLink(base, "bug", "Send breaks")).url, /issues\/new\?/);
+  const gh = memoryGithub(); const s = await setup(gh, { redaction: undefined });
+  try { assert.equal((await s.reporter.run("agent-1", bug)).stage, "dry_run"); } finally { await s.close(); }
+});
+
+test("no-report-without-the-names-to-hide: a subject that can't be read refuses too, and says so", async () => {
+  const gh = memoryGithub(); const s = await setup(gh, { subject: { param: "workspace_id", read: unreadable } });
+  try {
+    await assert.rejects(s.reporter.run("agent-1", { ...bug, workspace_id: "w-1" }), /couldn't read workspace_id=w-1, so nothing was filed: the saved list is unreadable$/);
+    assert.deepEqual(gh.log, []);
+  } finally { await s.close(); }
+});

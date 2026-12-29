@@ -1,0 +1,1 @@
+- `report-issue`: when the plugin can't read which names to hide, a report stops with why and makes no plan, issue or link. A `redaction` or `subject.read` hook should throw then, not answer empty.
