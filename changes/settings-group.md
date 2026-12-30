@@ -1,0 +1,1 @@
+- Plugins can vendor `settings-group`: the heading over a group of settings (name, optional tip, content), with the same distances on the open page and inside the card Paseo 0.23 draws around each host's settings.

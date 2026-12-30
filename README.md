@@ -226,6 +226,34 @@ const Content = () => <Canvas footer={<Button />}>{rows}</Canvas>;  // footer pi
 The signal is the client capabilities that shipped with the raw canvas (`addComposerPillItem`, `addAction`): the
 plugin SDK exposes no app version.
 
+### `settings-group`: the heading over a group of settings
+
+Since Paseo 0.23, a person with more than one host sees each host's plugin settings inside a card. Paseo's own
+`SettingsSection` loses its distances in there and loose rows lose their edge, and a plugin can't tell where it is drawn.
+Two parts look right in both places: this heading (name, optional tip, content 8 px under the name, nothing outside), and
+Paseo's `SettingsCard` around the rows. Vendor it with `paseo-kit vendor settings-group client/settings-group`.
+
+```tsx
+import { createElement, useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { Icon, SettingsCard, SettingsRow } from "@getpaseo/plugin/client/ui";
+import { SETTINGS_GROUP_GAP, settingsGroup } from "./settings-group/index.ts";
+
+const SettingsGroup = settingsGroup({ createElement, useState, View, Text, Pressable, Icon });  // once, at module level
+const Screen = ({ theme, layout }) => <View style={{ gap: SETTINGS_GROUP_GAP, paddingBottom: SETTINGS_GROUP_GAP }}>
+  <SettingsGroup title="Engine" theme={theme} compact={layout.compact} tip={{ text: "What runs.", label: "About Engine" }}>
+    <SettingsCard><SettingsRow label="Model" /><SettingsRow label="Language" /></SettingsCard>
+  </SettingsGroup>
+</View>;
+```
+
+- `SettingsCard` draws a line between its direct children. Give it the rows themselves (an array is fine), not a
+  component that draws several rows or none.
+- Anything in the card that isn't a Paseo row needs the rows' 16 px inset from the plugin.
+- `tip.label` names the tip's button for screen readers; the plugin passes it, so it can be translated.
+
+Dictation uses it.
+
 ### `secret-core`: secrets for agents through files
 
 Passing a secret (an API key, a password, a certificate) to an agent without the value entering its conversation: the
