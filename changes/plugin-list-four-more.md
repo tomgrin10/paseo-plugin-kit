@@ -1,0 +1,1 @@
+- The shared Other plugins table lists Changed my mind, Paseo by voice and Paseo for Slack, and Dictation links its plugin page.
