@@ -393,8 +393,8 @@ Example: **Transfer** and **Dictation** (they call the kit's workflow; the other
 - npm **trusted publishing** (OIDC, no npm token in secrets), which also gives every version **provenance**. The npm
   trusted publisher is set to this repo, `publish-npm.yml`, and the `npm` environment if the repo uses one.
 - A tag `vX.Y.Z` (or `vX.Y.Z-beta.N` / `-rc.N`) on main is the only way to publish. The workflow checks the tag is on
-  main and matches `package.json`, runs verify, publishes to the right dist-tag (prereleases on `beta`, never
-  `latest`), verifies the registry, then creates the GitHub release with its notes.
+  main and matches `package.json`, runs verify, publishes to the right dist-tag (prereleases on `latest`
+  until the first stable, so `npm:<package>` always installs the newest version there is; then on `beta`, never `latest`), verifies the registry, then creates the GitHub release with its notes.
 
 ## 11. Releases and notes
 

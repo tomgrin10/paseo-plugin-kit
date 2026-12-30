@@ -10,8 +10,10 @@
 #       uses: tomgrin10/paseo-plugin-kit/.github/workflows/publish-npm.yml@v0.1.0
 #       with: { tag: "${{ inputs.tag || github.ref_name }}" }   # optional: paseo-cli: 0.14.0
 #
-# The plugin needs paseo-plugin-kit as a devDependency (the paseo-kit bin) and an `npm run verify` script.
-# A prerelease always publishes to npm's `beta` dist-tag and is verified never to be `latest`.
+# The plugin needs an `npm run verify` script. The release tools come from this workflow's own commit, so the tag in
+# `uses:` alone says which rules a release follows, whatever kit version the plugin has as a devDependency.
+# While npm has no stable version of the package, a prerelease publishes to `latest`, so `npm:<package>` installs the
+# newest one. From the first stable on it publishes to `beta`, and is verified never to be `latest`.
 name: Publish to npm (reusable)
 
 on:
@@ -26,6 +28,11 @@ on:
         required: false
         default: ""
         type: string
+      dry-run:
+        description: Do everything except publishing to npm and the GitHub release.
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: npm-publish-${{ github.repository }}
@@ -39,6 +46,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    outputs:
+      kit-repo: ${{ steps.kit.outputs.repo }}
+      kit-sha: ${{ steps.kit.outputs.sha }}
     env:
       RELEASE_TAG: ${{ inputs.tag }}
     steps:
@@ -61,17 +71,42 @@ jobs:
           package_version="$(node -p "require('./package.json').version")"
           test "$RELEASE_TAG" = "v$package_version"
       - run: npm ci
-      - name: Require paseo-kit
-        run: test -x node_modules/.bin/paseo-kit || { echo "::error::Add paseo-plugin-kit to devDependencies; this workflow runs its paseo-kit bin."; exit 1; }
+      # GitHub's identity token names the commit of this file.
+      - name: Find this workflow's own commit
+        id: kit
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync } from "node:fs";
+          const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+          url.searchParams.set("audience", "paseo-plugin-kit");
+          const identity = await fetch(url, { headers: { Authorization: `Bearer ${process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}` }, signal: AbortSignal.timeout(30000) });
+          if (!identity.ok) throw new Error(`GitHub OIDC request failed (${identity.status}).`);
+          const { value: idToken } = await identity.json();
+          console.log(`::add-mask::${idToken}`);
+          const claims = JSON.parse(Buffer.from(idToken.split(".")[1], "base64url"));
+          const repo = /^([\w.-]+\/[\w.-]+)\/\.github\/workflows\/publish-npm\.yml@/.exec(claims.job_workflow_ref)?.[1], sha = claims.job_workflow_sha;
+          if (!repo || !/^[0-9a-f]{40}$/.test(sha ?? "")) throw new Error(`Can't tell which commit this workflow is from (${claims.job_workflow_ref}, ${sha}).`);
+          console.log(`Release tools: ${repo} ${sha}`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `repo=${repo}\nsha=${sha}\n`);
+          JS
+      - name: Get the release tools
+        env:
+          KIT_REPO: ${{ steps.kit.outputs.repo }}
+          KIT_SHA: ${{ steps.kit.outputs.sha }}
+        run: |
+          git init -q "$RUNNER_TEMP/paseo-kit"
+          git -C "$RUNNER_TEMP/paseo-kit" fetch -q --depth 1 "https://github.com/$KIT_REPO" "$KIT_SHA"
+          git -C "$RUNNER_TEMP/paseo-kit" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/paseo-kit" rev-parse HEAD)" = "$KIT_SHA"
       # A stable or rc tag needs curated notes (release-notes/<version>.md) before anything is published.
       - name: Require curated release notes
-        run: node_modules/.bin/paseo-kit release-notes --check "$RELEASE_TAG"
+        run: node "$RUNNER_TEMP/paseo-kit/bin/paseo-kit.mjs" release-notes --check "$RELEASE_TAG"
       - name: Require the plugin icon in the package
-        run: node_modules/.bin/paseo-kit check-icon
+        run: node "$RUNNER_TEMP/paseo-kit/bin/paseo-kit.mjs" check-icon
       - name: Choose the npm dist-tag
         id: dist
         run: |
-          tag="$(node_modules/.bin/paseo-kit dist-tag)"
+          tag="$(node "$RUNNER_TEMP/paseo-kit/bin/paseo-kit.mjs" dist-tag)"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Publishing to the npm dist-tag: $tag"
       - name: Verify npm trusted publishing authorization
@@ -107,15 +142,17 @@ jobs:
       - name: Publish or verify the existing package
         env:
           DIST_TAG: ${{ steps.dist.outputs.tag }}
+          DRY_RUN: ${{ inputs.dry-run }}
         run: |
           node --input-type=module <<'JS'
           import { spawnSync } from "node:child_process";
           import { readFileSync } from "node:fs";
-          import { waitForDistTags } from "./node_modules/paseo-plugin-kit/release/check-dist-tag.mjs";
+          const { waitForDistTags } = await import(`${process.env.RUNNER_TEMP}/paseo-kit/release/check-dist-tag.mjs`);
           const pkg = JSON.parse(readFileSync("package.json", "utf8"));
           const spec = `${pkg.name}@${pkg.version}`;
           const distTag = process.env.DIST_TAG;
           if (distTag !== "beta" && distTag !== "latest") { console.error(`::error::No dist-tag chosen (${distTag}).`); process.exit(1); }
+          const dry = process.env.DRY_RUN === "true";
           const run = args => spawnSync("npm", args, { encoding: "utf8" });
           const packed = run(["pack", "--dry-run", "--json"]);
           if (packed.status !== 0) { process.stderr.write(packed.stderr); process.exit(1); }
@@ -131,12 +168,13 @@ jobs:
             let error;
             try { error = JSON.parse(existing.stdout).error; } catch {}
             if (error?.code !== "E404") { process.stderr.write(existing.stderr); process.exit(1); }
-            const result = spawnSync("npm", ["publish", "--access", "public", "--tag", distTag, "--registry", "https://registry.npmjs.org"], { stdio: "inherit" });
+            const result = spawnSync("npm", ["publish", "--access", "public", "--tag", distTag, "--registry", "https://registry.npmjs.org", ...(dry ? ["--dry-run"] : [])], { stdio: "inherit" });
             if (result.status !== 0) {
               console.error("::error::npm publication failed. Check this package's GitHub trusted publisher repository, workflow filename, permissions, and environment in npm Settings.");
               process.exit(result.status || 1);
             }
           }
+          if (dry) { console.log(`Dry run: nothing was published. ${spec} would go to ${distTag}.`); process.exit(0); }
           // The same deadline verifies contents and tags after publication and on reruns.
           console.log(`Registry verified: ${spec} is ${await waitForDistTags(pkg.name, pkg.version, { integrity })}.`);
           JS
@@ -146,6 +184,7 @@ jobs:
   release:
     name: Publish the GitHub release
     needs: publish
+    if: ${{ !inputs.dry-run }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -165,11 +204,19 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm ci --ignore-scripts
+      - name: Get the release tools
+        env:
+          KIT_REPO: ${{ needs.publish.outputs.kit-repo }}
+          KIT_SHA: ${{ needs.publish.outputs.kit-sha }}
+        run: |
+          git init -q "$RUNNER_TEMP/paseo-kit"
+          git -C "$RUNNER_TEMP/paseo-kit" fetch -q --depth 1 "https://github.com/$KIT_REPO" "$KIT_SHA"
+          git -C "$RUNNER_TEMP/paseo-kit" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/paseo-kit" rev-parse HEAD)" = "$KIT_SHA"
       - name: Create or update the release with its notes
         run: |
           notes="$RUNNER_TEMP/release-notes.md"
-          node_modules/.bin/paseo-kit release-notes "$RELEASE_TAG" > "$notes"
+          node "$RUNNER_TEMP/paseo-kit/bin/paseo-kit.mjs" release-notes "$RELEASE_TAG" > "$notes"
           title="$(node -p "require('./package.json').name") $RELEASE_TAG"
           # A version with a prerelease part is a GitHub prerelease and never "Latest".
           case "$RELEASE_TAG" in

@@ -22,4 +22,4 @@ Screenshots live in one place, so nobody has to hunt for them and nothing stray 
 
 ## Registry verification invariant
 
-Post-publish verification and reruns share one 15-minute deadline for package integrity and dist-tags, using direct no-cache registry reads and backoff capped at 30 seconds. Never accept an integrity mismatch, a prerelease on latest, or a tag that is still wrong at the deadline. Keep the publish job timeout long enough for verification plus setup, and keep the standalone checker aligned with paseo-plugin-kit/release/check-dist-tag.mjs.
+Post-publish verification and reruns share one 15-minute deadline for package integrity and dist-tags, using direct no-cache registry reads and backoff capped at 30 seconds. Never accept an integrity mismatch, a prerelease on latest once the package has a stable version, or a tag that is still wrong at the deadline. Keep the publish job timeout long enough for verification plus setup, and keep the standalone checker aligned with paseo-plugin-kit/release/check-dist-tag.mjs.

@@ -44,6 +44,9 @@ test("the body ends with the install block for the channel", () => {
   assert.match(beta, /paseo plugin install npm:paseo-vitals@1\.1\.0-beta\.0/);
   assert.match(beta, /stable release stays 1\.0\.0/);
   assert.match(beta, /Needs Paseo 0\.14\.0 or newer\.\n$/);
+  const first = render({ tag: "v0.1.0-beta.2", pkg: "paseo-vitals", minPaseo: ">=0.14.0", noStable: true, changes: "- X" });
+  assert.match(first, /There is no stable version yet, so `paseo plugin install npm:paseo-vitals` gets the newest beta\./);
+  assert.doesNotMatch(first, /never|stays/);
   const stable = render({ tag: "v2.0.0", pkg: "paseo-p", id: "p", minPaseo: ">=0.15.0", curated: "Summary.\n\n### New\n\n- A\n" });
   assert.match(stable, /^Summary\.\n\n### New\n\n- A\n\n## Install\n\n```\npaseo plugin install paseo-p\n```/);
   assert.match(stable, /Already installed: `paseo plugin update p`\./, "Paseo updates by the plugin's id, not by its npm name");
@@ -54,7 +57,7 @@ import { readFileSync } from "node:fs";
 const workflow = readFileSync(new URL("../.github/workflows/publish-npm.yml", import.meta.url), "utf8");
 
 test("a stable tag without curated notes fails before publishing, and the release body comes from the generator", () => {
-  const check = workflow.indexOf("paseo-kit release-notes --check");
+  const check = workflow.indexOf('paseo-kit.mjs" release-notes --check');
   assert.ok(check > 0 && check < workflow.indexOf('["publish"'));
   assert.match(workflow, /gh release create[\s\S]*--notes-file/);
   assert.doesNotMatch(workflow, /--generate-notes/);
@@ -62,11 +65,12 @@ test("a stable tag without curated notes fails before publishing, and the releas
 
 test("the dist-tag comes from the kit and is re-verified after publishing, on the retry path too", () => {
   const publish = workflow.indexOf('["publish"');
-  assert.ok(workflow.indexOf("paseo-kit dist-tag") < publish);
+  const chosen = workflow.indexOf('paseo-kit.mjs" dist-tag');
+  assert.ok(chosen > 0 && chosen < publish);
   assert.match(workflow, /"--tag", distTag/);
   const verified = workflow.indexOf("waitForDistTags(pkg.name, pkg.version, { integrity })");
   assert.ok(verified > publish && verified > workflow.indexOf("already published with matching contents"));
-  assert.match(workflow, /import \{ waitForDistTags \} from "\.\/node_modules\/paseo-plugin-kit\/release\/check-dist-tag\.mjs"/);
+  assert.match(workflow, /const \{ waitForDistTags \} = await import\(`\$\{process\.env\.RUNNER_TEMP\}\/paseo-kit\/release\/check-dist-tag\.mjs`\)/);
   assert.match(workflow, /\*-\*\) channel=\(--prerelease --latest=false\)/);
 });
 

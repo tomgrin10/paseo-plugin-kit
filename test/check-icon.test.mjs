@@ -94,7 +94,7 @@ test("the CLI reads npm's real pack list: an icon left out of files fails the re
 
 test("the publish workflow runs the icon check before anything is published", () => {
   const workflow = readFileSync(new URL("../.github/workflows/publish-npm.yml", import.meta.url), "utf8");
-  const check = workflow.indexOf("paseo-kit check-icon");
+  const check = workflow.indexOf('paseo-kit.mjs" check-icon');
   assert.ok(check > 0, "publish-npm.yml runs paseo-kit check-icon");
   assert.ok(check < workflow.indexOf('"publish", "--access"'), "before npm publish");
 });

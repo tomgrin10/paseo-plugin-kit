@@ -1,0 +1,2 @@
+- While a package has no stable version on npm, its betas publish to `latest`, so `npm:<package>` installs the newest one. From the first stable on they go to `beta`, as before. The release page says which of the two it is.
+- The publish workflow uses the release tools of its own commit, not of the kit version a plugin has installed, and can do a dry run (`dry-run: true`).
