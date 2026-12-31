@@ -80,6 +80,9 @@ await reporter.run(callerAgentId, toolInput); // the caller comes from the host,
 
 `redaction` throws when it can't read the names: the report then stops with why, and there is no plan, issue or link.
 Never answer an empty list instead. Leave the hook out when the plugin has no names to hide.
+When it reads workspace or agent names from Paseo, use a client of the plugin's own that declares the capability
+`projectless_workspaces`, and read every page: `context.paseo` leaves out "No project" workspaces and their agents
+(Paseo 0.22+), and `list()` gives at most 200 at a time.
 
 Optional: `subject: { param: "workspace_id", read: id => … }` lets a report be about one of the plugin's things. The
 agent passes the id, gets `local` (the plugin's view, never filed) to diagnose with, and the issue gets only `section`

@@ -1,0 +1,1 @@
+- `report-issue`: the docs of the `redaction` hook say how to read workspace and agent names whole: with a client that declares `projectless_workspaces`, every page.
