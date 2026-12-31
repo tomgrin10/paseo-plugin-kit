@@ -1,1 +1,1 @@
-- The shared Other plugins table lists Changed my mind, Paseo by voice and Paseo for Slack, and Dictation links its plugin page.
+- The shared Other plugins table lists Changed My Mind, Paseo by voice and Paseo for Slack, and Dictation links its plugin page.
